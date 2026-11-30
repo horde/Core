@@ -176,7 +176,6 @@ class SessionLifecycleTest extends TestCase
 
             // First call set the flag.
             $r = new ReflectionProperty(SessionLifecycle::class, 'setupApplied');
-            $r->setAccessible(true);
             self::assertTrue($r->getValue($lifecycle));
 
             // Second call must not throw and must not mutate state.
@@ -296,7 +295,6 @@ class SessionLifecycleTest extends TestCase
         // state owned by this class; flipping it via reflection mirrors
         // what start() would do.
         $r = new ReflectionProperty($lifecycle, 'active');
-        $r->setAccessible(true);
         $r->setValue($lifecycle, true);
 
         $previous = $_SESSION ?? null;
@@ -332,7 +330,6 @@ class SessionLifecycleTest extends TestCase
         $lifecycle = $this->build(session: $session);
 
         $r = new ReflectionProperty($lifecycle, 'active');
-        $r->setAccessible(true);
         $r->setValue($lifecycle, true);
 
         $previous = $_SESSION ?? null;
@@ -455,7 +452,6 @@ class SessionLifecycleTest extends TestCase
         // Force active=true so shutdown() does its mirror; processFlags
         // should still NOT fire.
         $r = new ReflectionProperty(SessionLifecycle::class, 'active');
-        $r->setAccessible(true);
         $r->setValue($lifecycle, true);
 
         $previous = $_SESSION ?? null;
@@ -1061,7 +1057,6 @@ class RecordingSessionLifecycle extends SessionLifecycle
     private function getHordeSessionForTest(): HordeSession
     {
         $r = new ReflectionMethod(parent::class, 'getSession');
-        $r->setAccessible(true);
         /** @var HordeSession $session */
         $session = $r->invoke($this);
         return $session;

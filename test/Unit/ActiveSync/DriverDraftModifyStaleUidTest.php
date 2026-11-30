@@ -96,7 +96,6 @@ class DriverDraftModifyStaleUidTest extends TestCase
             Horde_ActiveSync_Driver_Base::class,
             '_user'
         );
-        $userProp->setAccessible(true);
         $userProp->setValue($driver, 'alice@example.com');
 
         $message = new Horde_ActiveSync_Message_Mail([

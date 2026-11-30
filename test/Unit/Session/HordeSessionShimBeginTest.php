@@ -47,7 +47,6 @@ class HordeSessionShimBeginTest extends TestCase
         $shim = new Horde_Session($modern);
 
         $active = new ReflectionProperty(Horde_Session::class, '_active');
-        $active->setAccessible(true);
         $active->setValue($shim, false);
 
         self::assertFalse($shim->isActive());
@@ -59,7 +58,6 @@ class HordeSessionShimBeginTest extends TestCase
         $shim = new Horde_Session($this->hordeSession());
 
         $active = new ReflectionProperty(Horde_Session::class, '_active');
-        $active->setAccessible(true);
         $active->setValue($shim, false);
 
         self::assertSame(0, $shim->begin);

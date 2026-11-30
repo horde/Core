@@ -73,14 +73,12 @@ class ShareBaseFactoryTest extends TestCase
         $turbaShare = $this->makeShareWithListCache(['book-1']);
 
         $instancesProp = new ReflectionProperty($factory, '_instances');
-        $instancesProp->setAccessible(true);
         $instancesProp->setValue($factory, [
             'kronolith_sql' => $kronolithShare,
             'turba_sql' => $turbaShare,
         ]);
 
         $toCacheProp = new ReflectionProperty($factory, '_toCache');
-        $toCacheProp->setAccessible(true);
         $toCacheProp->setValue($factory, [
             'kronolith_sql' => ['kronolith', Horde_Core_Factory_ShareBase::STORAGE_KEY . 'sql'],
             'turba_sql' => ['turba', Horde_Core_Factory_ShareBase::STORAGE_KEY . 'sql'],

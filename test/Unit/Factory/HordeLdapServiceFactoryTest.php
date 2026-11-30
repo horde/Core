@@ -199,7 +199,6 @@ class HordeLdapServiceFactoryTest extends TestCase
         $factory = new HordeLdapServiceFactory();
         $reflection = new ReflectionClass($factory);
         $method = $reflection->getMethod('parseServiceId');
-        $method->setAccessible(true);
 
         $result = $method->invoke($factory, 'horde');
         $this->assertEquals(['horde', null], $result);
@@ -210,7 +209,6 @@ class HordeLdapServiceFactoryTest extends TestCase
         $factory = new HordeLdapServiceFactory();
         $reflection = new ReflectionClass($factory);
         $method = $reflection->getMethod('parseServiceId');
-        $method->setAccessible(true);
 
         $result = $method->invoke($factory, 'horde:groups');
         $this->assertEquals(['horde', 'groups'], $result);

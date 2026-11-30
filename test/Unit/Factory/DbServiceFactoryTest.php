@@ -128,7 +128,6 @@ final class DbServiceFactoryTest extends TestCase
     {
         $factory = new DbServiceFactory();
         $method = (new ReflectionClass($factory))->getMethod('buildConnectionConfig');
-        $method->setAccessible(true);
 
         return $method->invoke($factory, $sqlConfig);
     }
