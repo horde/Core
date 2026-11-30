@@ -56,12 +56,12 @@ var SpellChecker = Class.create({
 
         this.options.onComplete = this.onComplete.bind(this);
 
-        document.observe('click', this.onClick.bindAsEventListener(this));
+        document.addEventListener('click', this.onClick.bind(this));
 
         if (opts.locales) {
             this.lc = new KeyNavList(this.statusButton, {
                 list: opts.locales,
-                onChoose: this.setLocale.bindAsEventListener(this)
+                onChoose: this.setLocale.bind(this)
             });
 
             this.statusButton.insert({ after: new Element('SPAN', { className: 'horde-popdown horde-spellcheck-popdown' }) });
@@ -144,7 +144,7 @@ var SpellChecker = Class.create({
         if (!this.reviewDiv) {
             this.reviewDiv = new Element('DIV', { className: this.target.readAttribute('class') }).addClassName('spellcheck').setStyle({ overflow: 'auto' });
             if (this.resumeOnDblClick) {
-                this.reviewDiv.observe('dblclick', this.resume.bind(this));
+                this.reviewDiv.addEventListener('dblclick', this.resume.bind(this));
             }
         }
 
@@ -175,7 +175,7 @@ var SpellChecker = Class.create({
 
     onClick: function(e)
     {
-        var data = [], index, elt = e.element();
+        var data = [], index, elt = e.target;
 
         if (this.disabled) {
             return;
@@ -192,13 +192,13 @@ var SpellChecker = Class.create({
                 break;
             }
 
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         } else if (elt.hasClassName('horde-spellcheck-popdown')) {
             this.lc.show();
             this.lc.ignoreClick(e);
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         } else if (elt.hasClassName('spellcheckIncorrect')) {
-            index = e.element().readAttribute('index');
+            index = e.target.readAttribute('index');
 
             $A(this.suggestions[index]).each(function(node) {
                 data.push({ l: node, v: node });
@@ -218,7 +218,7 @@ var SpellChecker = Class.create({
 
             this.choices.show(data);
             this.choices.ignoreClick(e);
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     },
 

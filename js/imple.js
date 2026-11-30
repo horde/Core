@@ -25,8 +25,8 @@ var HordeImple = {
         if (Object.isString(params)) {
             eval(params);
         } else {
-            if (e.type == 'submit' && e.element().match('FORM')) {
-                params.imple_submit = Object.toJSON(e.element().serialize(true));
+            if (e.type == 'submit' && e.target.matches('FORM')) {
+                params.imple_submit = Object.toJSON(e.target.serialize(true));
             }
             $(id).fire(params.imple + ':do', params);
             HordeCore.doAction('imple', params, {
@@ -35,7 +35,7 @@ var HordeImple = {
         }
 
         if (e) {
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -49,7 +49,7 @@ var HordeImple = {
     {
         if (args) {
             this.actions.set(args.id, args.params);
-            $(args.id).observe(args.observe, this.runImple.bind(this, args.id));
+            $(args.id).addEventListener(args.observe, this.runImple.bind(this, args.id));
         }
     }
 

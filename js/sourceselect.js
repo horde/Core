@@ -96,7 +96,7 @@ var HordeSourceSelectPrefs = {
         }
 
         this.setSourcesHidden();
-        e.stop();
+        e.preventDefault(); e.stopPropagation();
     },
 
     changeSource: function()
@@ -126,17 +126,17 @@ var HordeSourceSelectPrefs = {
     onDomLoad: function()
     {
         if (this.source_list) {
-            $('source_select').observe('change', this.changeSource.bind(this));
+            $('source_select').addEventListener('change', this.changeSource.bind(this));
         }
 
         this.setSourcesHidden();
 
-        $('addsource').observe('click', this.moveAction.bind(this, 'unselected_sources', 'selected_sources'));
-        $('removesource').observe('click', this.moveAction.bind(this, 'selected_sources', 'unselected_sources'));
-        $('moveup').observe('click', this.moveSource.bindAsEventListener(this, 'up'));
-        $('movedown').observe('click', this.moveSource.bindAsEventListener(this, 'down'));
+        $('addsource').addEventListener('click', this.moveAction.bind(this, 'unselected_sources', 'selected_sources'));
+        $('removesource').addEventListener('click', this.moveAction.bind(this, 'selected_sources', 'unselected_sources'));
+        $('moveup').addEventListener('click', function(e) { this.moveSource(e, 'up'); }.bind(this));
+        $('movedown').addEventListener('click', function(e) { this.moveSource(e, 'down'); }.bind(this));
     }
 
 };
 
-document.observe('dom:loaded', HordeSourceSelectPrefs.onDomLoad.bind(HordeSourceSelectPrefs));
+document.addEventListener('DOMContentLoaded', HordeSourceSelectPrefs.onDomLoad.bind(HordeSourceSelectPrefs));

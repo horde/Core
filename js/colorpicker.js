@@ -68,7 +68,8 @@ var ColorPicker = Class.create({
                 var d = new Element('DIV', { className: c.readAttribute('id') + '-src' }).hide();
                 $(document.body).insert(d);
                 c.writeAttribute('src', d.getStyle('backgroundImage').replace(/url\("?(.*?)"?\)/, '$1'));
-                c.observe('drag', Event.stop).observe('selectstart', Event.stop);
+                c.addEventListener('drag', function(e) { e.preventDefault(); e.stopPropagation(); });
+                c.addEventListener('selectstart', function(e) { e.preventDefault(); e.stopPropagation(); });
                 d.remove();
             });
 
@@ -143,7 +144,7 @@ var ColorPicker = Class.create({
         }
 
         this.listeners.each(function(l) {
-            $(l[0]).observe(l[1], l[2]);
+            $(l[0]).addEventListener(l[1], l[2]);
         });
     },
 
@@ -243,16 +244,20 @@ var ColorPicker = Class.create({
             oH = null;
         }
 
-        document.observe('mousemove', function(e, o, oX, oY, oH) {
-            if (!this.stop) {
-                this.point(o, oX, oY, e, oH);
-            }
-        }.bindAsEventListener(this, o, oX, oY, oH));
+        var self = this,
+            onMove = function(e) {
+                if (!self.stop) {
+                    self.point(o, oX, oY, e, oH);
+                }
+            },
+            onUp = function() {
+                self.stop = 1;
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
 
-        document.observe('mouseup', function() {
-            this.stop = 1;
-            document.stopObserving('mousemove').stopObserving('mouseup');
-        }.bind(this));
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
     },
 
     updateColor: function()

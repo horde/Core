@@ -80,16 +80,16 @@ var PrettyAutocompleter = Class.create({
         this.p.onSelect = this.updateElement.bind(this);
 
         // Look for clicks on the box to simulate clicking in an input box
-        this.box.observe('click', this.clickHandler.bindAsEventListener(this));
-        this.box.observe('dblclick', this.dblclickHandler.bindAsEventListener(this));
+        this.box.addEventListener('click', this.clickHandler.bind(this));
+        this.box.addEventListener('dblclick', this.dblclickHandler.bind(this));
 
         // Remember the bound method to unregister later.
         this.boundProcessValue = this.blur.bind(this);
-        this.input.observe('blur', this.boundProcessValue);
-        this.input.observe('keydown', this.resize.bind(this));
-        this.input.observe('keypress', this.resize.bind(this));
-        this.input.observe('keyup', this.resize.bind(this));
-        this.input.observe('keydown', this.keyDownHandler.bindAsEventListener(this));
+        this.input.addEventListener('blur', this.boundProcessValue);
+        this.input.addEventListener('keydown', this.resize.bind(this));
+        this.input.addEventListener('keypress', this.resize.bind(this));
+        this.input.addEventListener('keyup', this.resize.bind(this));
+        this.input.addEventListener('keydown', this.keyDownHandler.bind(this));
 
         if (this.p.uri) {
             // Create the underlaying Autocompleter
@@ -342,7 +342,7 @@ var PrettyAutocompleter = Class.create({
 
     clickHandler: function(e)
     {
-        var elt = e.element();
+        var elt = e.target;
         if (elt.hasClassName(this.p.removeClass)) {
             this.removeItemNode(elt.up('li'));
         }
@@ -351,14 +351,14 @@ var PrettyAutocompleter = Class.create({
 
     dblclickHandler: function(e)
     {
-        var elt = e.findElement('li');
+        var elt = e.target.closest('li');
         if (elt) {
             this.addNewItemNode($F(this.input));
             this.updateInput(elt);
         } else {
             this.input.focus();
         }
-        e.stop();
+        e.preventDefault(); e.stopPropagation();
     },
 
     keyDownHandler: function(e)
@@ -371,7 +371,7 @@ var PrettyAutocompleter = Class.create({
             if (!$F(this.input).length &&
                 (tmp = this.currentEntries().last())) {
                 this.updateInput(tmp);
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
                 return;
             }
         }
@@ -379,9 +379,9 @@ var PrettyAutocompleter = Class.create({
         // Check for a comma or enter
         if ((e.keyCode == 188 || (this.honorReturn() && e.keyCode == Event.KEY_RETURN)) && !this.p.requireSelection) {
             this.processValue();
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         } else if (e.keyCode == 188) {
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -398,7 +398,7 @@ var PrettyAutocompleter = Class.create({
 
     knlHide: function(l)
     {
-        this.input.observe('blur', this.boundProcessValue);
+        this.input.addEventListener('blur', this.boundProcessValue);
     },
 
     shutdown: function()

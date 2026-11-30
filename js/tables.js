@@ -36,10 +36,10 @@ function table_makeSortable(table)
 
         cell.setAttribute('columnIndex', i++);
         cell.setStyle({ cursor: 'pointer' });
-        cell.observe('click', function(e) {
-            var c = e.findElement('th'),
+        cell.addEventListener('click', function(e) {
+            var c = e.target.closest('th'),
                 a = c.down('a');
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             if (a && !a.hasClassName('sortlink')) {
                 return true;
             }
@@ -251,7 +251,7 @@ function table_sort_default(a, b)
 
 /* We do everything onload so that the entire document is present
  * before we start searching it for tables. */
-document.observe('dom:loaded', function() {
+document.addEventListener('DOMContentLoaded', function() {
     $$('table.striped').each(table_stripe);
     $$('table.sortable').each(table_makeSortable);
 });

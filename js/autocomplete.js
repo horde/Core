@@ -49,7 +49,7 @@ Autocompleter.Base = Class.create({
         }
 
         elt.writeAttribute('autocomplete', 'off');
-        elt.observe("keydown", this._onKeyDown.bindAsEventListener(this));
+        elt.addEventListener("keydown", this._onKeyDown.bind(this));
     },
 
     _onKeyDown: function(e)

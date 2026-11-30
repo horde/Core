@@ -10,11 +10,11 @@ var Horde_ToggleQuotes = {
 
     clickHandler: function(e)
     {
-        if (e.isRightClick()) {
+        if ((e.button===2)) {
             return;
         }
 
-        var elt = e.element();
+        var elt = e.target;
 
         while (Object.isElement(elt)) {
             if (elt.match('SPAN.toggleQuoteShow')) {
@@ -31,4 +31,4 @@ var Horde_ToggleQuotes = {
 
 };
 
-document.observe('click', Horde_ToggleQuotes.clickHandler.bindAsEventListener(Horde_ToggleQuotes));
+document.addEventListener('click', Horde_ToggleQuotes.clickHandler.bind(Horde_ToggleQuotes));

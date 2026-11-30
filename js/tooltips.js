@@ -12,30 +12,48 @@ var Horde_ToolTips =
     attachBehavior: function()
     {
         if (!this.attached) {
-            document.on('mouseover', 'a[nicetitle]', this.onMouseover.bindAsEventListener(this));
-            document.on('mouseout', 'a[nicetitle]', this.out.bind(this));
-            document.on('focus', 'a[nicetitle]', this.onFocus.bindAsEventListener(this));
-            document.on('blur', 'a[nicetitle]', this.out.bind(this));
+            document.addEventListener('mouseover', function(e) {
+                var a = e.target.closest('a[nicetitle]');
+                if (a) {
+                    this.onMouseover(e, $(a));
+                }
+            }.bind(this));
+            document.addEventListener('mouseout', function(e) {
+                if (e.target.closest('a[nicetitle]')) {
+                    this.out();
+                }
+            }.bind(this));
+            document.addEventListener('focusin', function(e) {
+                var a = e.target.closest('a[nicetitle]');
+                if (a) {
+                    this.onFocus(e, $(a));
+                }
+            }.bind(this));
+            document.addEventListener('focusout', function(e) {
+                if (e.target.closest('a[nicetitle]')) {
+                    this.out();
+                }
+            }.bind(this));
             this.attached = true;
         }
     },
 
-    onMouseover: function(e)
+    onMouseover: function(e, elt)
     {
-        this.onOver(e, [ e.pointerX(), e.pointerY() ]);
+        this.onOver(e, [ e.clientX, e.clientY ], elt);
     },
 
-    onFocus: function(e)
+    onFocus: function(e, elt)
     {
-        this.onOver(e, e.element().cumulativeOffset());
+        this.onOver(e, elt.cumulativeOffset(), elt);
     },
 
-    onOver: function(e, p)
+    onOver: function(e, p, elt)
     {
         if (this.timeout) {
             clearTimeout(this.timeout);
         }
-        this.timeout = this.show.bind(this, e, p).delay(0.3);
+        this.timeout = this.show.bind(this, e, p, elt).delay(0.3);
     },
 
     out: function()
@@ -51,7 +69,7 @@ var Horde_ToolTips =
         }
     },
 
-    show: function(e, pos)
+    show: function(e, pos, elt)
     {
         var left, w,
             d = $('toolTip'),
@@ -69,7 +87,7 @@ var Horde_ToolTips =
             $(document.body).insert(d);
         }
 
-        d.update('<pre>' + e.element().readAttribute('nicetitle').evalJSON(true).invoke('toString').invoke('escapeHTML').join("<br>") + '</pre>');
+        d.update('<pre>' + elt.readAttribute('nicetitle').evalJSON(true).invoke('toString').invoke('escapeHTML').join("<br>") + '</pre>');
 
         // Make sure all of the tooltip is visible.
         left = pos[0] + 10;
@@ -90,5 +108,5 @@ var Horde_ToolTips =
 };
 
 if (typeof Horde_ToolTips_Autoload == 'undefined' || !Horde_ToolTips_Autoload) {
-    document.observe('dom:loaded', Horde_ToolTips.attachBehavior.bind(Horde_ToolTips));
+    document.addEventListener('DOMContentLoaded', Horde_ToolTips.attachBehavior.bind(Horde_ToolTips));
 }

@@ -106,8 +106,8 @@ var HordeDialog = {
             );
         }
 
-        n.observe('click', function(e) {
-            var elt = e.element();
+        n.addEventListener('click', function(e) {
+            var elt = e.target;
             if (elt.hasClassName('horde-cancel')) {
                 this.close();
             } else if (elt.hasClassName('horde-default')) {
@@ -117,20 +117,20 @@ var HordeDialog = {
                     RedBox.getWindowContents().fire('HordeDialog:onClick', e);
                 }
             }
-        }.bindAsEventListener(this));
-        n.observe('keydown', function(e) {
+        }.bind(this));
+        n.addEventListener('keydown', function(e) {
             switch (e.keyCode || e.charCode) {
             case Event.KEY_RETURN:
                 RedBox.getWindowContents().fire('HordeDialog:onClick', e);
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
                 break;
 
             case Event.KEY_ESC:
                 this.close();
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
                 break;
             }
-        }.bindAsEventListener(this));
+        }.bind(this));
 
         RedBox.overlay = true;
         RedBox.showHtml(n);
