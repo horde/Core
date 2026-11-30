@@ -9,6 +9,11 @@ use Horde\Injector\Injector;
  *
  * @category Horde
  * @package  Core
+ *
+ * @deprecated Only the CLI tools (bin/horde-sessions-gc and
+ *             bin/horde-active-sessions) still need this factory. Migrate
+ *             them to Horde\SessionHandler\SessionAdministrator, then remove
+ *             it. There is no src/ counterpart with the session-decode hack.
  */
 class Horde_Core_Factory_SessionHandler extends Horde_Core_Factory_Injector
 {
@@ -110,6 +115,9 @@ class Horde_Core_Factory_SessionHandler extends Horde_Core_Factory_Injector
      * Reads session data to determine if it contains Horde authentication
      * credentials.
      *
+     * @deprecated Use Horde\SessionHandler\NativePhpSessionSerializer and
+     *             SessionAdministrator instead.
+     *
      * @param string $session_data  The session data.
      *
      * @return array  An array of the user's sesion information if
@@ -133,16 +141,57 @@ class Horde_Core_Factory_SessionHandler extends Horde_Core_Factory_Injector
             $new_sess = false;
             session_decode($session_data);
         } else {
-            $stub = new Horde_Support_Stub();
+            /* Throwaway no-op handler: session_decode() needs an active
+             * session, but this must not touch real session storage. */
+            session_set_save_handler(new class implements
+                SessionHandlerInterface,
+                SessionIdInterface,
+                SessionUpdateTimestampHandlerInterface {
+                public function open(string $path, string $name): bool
+                {
+                    return true;
+                }
 
-            session_set_save_handler(
-                [$this, '_returnTrue'],
-                [$this, '_returnTrue'],
-                [$stub, 'read'],
-                [$stub, 'write'],
-                [$this, '_returnTrue'],
-                [$this, '_returnTrue']
-            );
+                public function close(): bool
+                {
+                    return true;
+                }
+
+                public function read(string $id): string|false
+                {
+                    return '';
+                }
+
+                public function write(string $id, string $data): bool
+                {
+                    return true;
+                }
+
+                public function destroy(string $id): bool
+                {
+                    return true;
+                }
+
+                public function gc(int $max_lifetime): int|false
+                {
+                    return 0;
+                }
+
+                public function create_sid(): string
+                {
+                    return session_create_id();
+                }
+
+                public function validateId(string $id): bool
+                {
+                    return true;
+                }
+
+                public function updateTimestamp(string $id, string $data): bool
+                {
+                    return true;
+                }
+            });
 
             ob_start();
             session_start();
@@ -172,15 +221,5 @@ class Horde_Core_Factory_SessionHandler extends Horde_Core_Factory_Injector
                 'userid' => $data['userId'],
             ]
             : false;
-    }
-
-    /**
-     * Stub method.
-     *
-     * @return boolean True
-     */
-    protected function _returnTrue()
-    {
-        return true;
     }
 }
