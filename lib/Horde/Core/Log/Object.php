@@ -240,7 +240,7 @@ class Horde_Core_Log_Object
                 break;
 
             case 'priority':
-                if (is_integer($value)) {
+                if (is_int($value)) {
                     $this->_priority = $value;
                 } elseif (defined('Horde_Log::' . $value)) {
                     $this->_priority = constant('Horde_Log::' . $value);

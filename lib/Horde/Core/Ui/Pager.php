@@ -55,7 +55,7 @@ class Horde_Core_Ui_Pager extends Horde_Core_Ui_Widget
 
         // Figure out how many pages there will be.
         $pages = ($num / $perpage);
-        if (is_integer($pages)) {
+        if (is_int($pages)) {
             $pages--;
         }
         $pages = (int) $pages;
