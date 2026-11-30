@@ -751,6 +751,8 @@ class Horde_Registry implements Horde_Shutdown_Task
      * serialize() should never be called on this object. If it is, die.
      *
      * @throws Horde_Exception
+     *
+     * @todo FRAMEWORK_7_0: Replace __sleep() with __serialize()/__unserialize() (keep reading legacy payloads).
      */
     public function __sleep()
     {
