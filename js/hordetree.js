@@ -44,7 +44,7 @@ var Horde_Tree = Class.create({
             this.opts.initTree = null;
         }
 
-        $(this.opts.target).observe('click', this._onClick.bindAsEventListener(this));
+        $(this.opts.target).addEventListener('click', this._onClick.bind(this));
     },
 
     renderTree: function(nodes, rootNodes, renderStatic)
@@ -487,7 +487,7 @@ var Horde_Tree = Class.create({
 
     _onClick: function(e)
     {
-        var elt = e.element(), id;
+        var elt = e.target, id;
 
         if (elt.hasClassName('horde-tree-icon')) {
             elt = elt.up().previous();
@@ -498,7 +498,7 @@ var Horde_Tree = Class.create({
         id = elt.readAttribute('id');
         if (id && id.startsWith(this.toggleid)) {
             this.toggle(id.substr(this.toggleid.length));
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     }
 

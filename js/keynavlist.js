@@ -64,14 +64,14 @@ var KeyNavList = Class.create({
             delete this.opts.list;
         }
 
-        this.onClickFunc = this.onClick.bindAsEventListener(this);
-        document.observe('click', this.onClickFunc);
+        this.onClickFunc = this.onClick.bind(this);
+        document.addEventListener('click', this.onClickFunc);
 
-        this.onKeyDownFunc = this.onKeyDown.bindAsEventListener(this);
-        $(this.opts.keydownObserver).observe('keydown', this.onKeyDownFunc);
+        this.onKeyDownFunc = this.onKeyDown.bind(this);
+        $(this.opts.keydownObserver).addEventListener('keydown', this.onKeyDownFunc);
 
         this.resizeFunc = this.hide.bind(this);
-        Event.observe(window, 'resize', this.resizeFunc);
+        window.addEventListener('resize', this.resizeFunc);
 
         if (Prototype.Browser.IE && !window.XMLHttpRequest) {
             this.iefix = $('knl_iframe_iefix');
@@ -217,22 +217,22 @@ var KeyNavList = Class.create({
         case Event.KEY_RETURN:
             this.opts.onChoose(this.getCurrentEntry());
             this.hide();
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             return;
 
         case Event.KEY_ESC:
             this.hide();
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             return;
 
         case Event.KEY_UP:
             this.markPrevious();
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             return;
 
         case Event.KEY_DOWN:
             this.markNext();
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             return;
         }
     },
@@ -240,7 +240,7 @@ var KeyNavList = Class.create({
     onClick: function(e)
     {
         if (this.active && this.ignore != e) {
-            var elt = e.findElement('LI');
+            var elt = e.target.closest('LI');
 
             if (elt &&
                 (elt == this.div || elt.descendantOf(this.div))) {
@@ -250,7 +250,7 @@ var KeyNavList = Class.create({
 
                 this.markSelected(elt);
                 this.opts.onChoose(this.getCurrentEntry());
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
             }
             this.hide();
         }

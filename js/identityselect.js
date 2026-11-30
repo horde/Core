@@ -33,10 +33,10 @@ var HordeIdentitySelect = {
 
     onDomLoad: function()
     {
-        $('identity').observe('change', this.newChoice.bind(this));
+        $('identity').addEventListener('change', this.newChoice.bind(this));
         this.newChoice();
     }
 
 };
 
-document.observe('dom:loaded', HordeIdentitySelect.onDomLoad.bind(HordeIdentitySelect));
+document.addEventListener('DOMContentLoaded', HordeIdentitySelect.onDomLoad.bind(HordeIdentitySelect));

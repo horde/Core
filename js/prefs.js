@@ -5,10 +5,10 @@
  * @license    LGPL-2.1 (http://www.horde.org/licenses/lgpl21)
  */
 
-document.observe('dom:loaded', function() {
+document.addEventListener('DOMContentLoaded', function() {
     $('appsubmit').hide();
 
-    $('app').observe('change', function() {
+    $('app').addEventListener('change', function() {
         $('appswitch').submit();
     });
 });

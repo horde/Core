@@ -267,12 +267,12 @@ var Horde_Calendar =
 
         $(document.body).insert({ bottom: new Element('DIV', { id: 'hordeCalendar' }).setStyle({ position: 'absolute', 'z-index': 999 }).hide().insert(table) });
 
-        $('hordeCalendar').observe('click', this.clickHandler.bindAsEventListener(this));
+        $('hordeCalendar').addEventListener('click', this.clickHandler.bind(this));
     },
 
     clickHandler: function(e)
     {
-        var elt = e.element(), day;
+        var elt = e.target, day;
 
         if (elt.hasClassName('hordeCalendarDay')) {
             this.hideCal();
@@ -299,9 +299,9 @@ var Horde_Calendar =
             this.hideCal();
         }
 
-        e.stop();
+        e.preventDefault(); e.stopPropagation();
     }
 
 };
 
-document.observe('dom:loaded', Horde_Calendar.init.bind(Horde_Calendar));
+document.addEventListener('DOMContentLoaded', Horde_Calendar.init.bind(Horde_Calendar));

@@ -155,13 +155,13 @@ InPlaceEditor = Class.create(
         if (control == 'button') {
             var btn = new Element('input', { type: 'submit', value: text, className: this.options[mode + 'ClassName'] });
             if (mode == 'cancel') {
-                btn.observe('click', this._boundCancelHandler);
+                btn.addEventListener('click', this._boundCancelHandler);
             }
             this._form.appendChild(btn);
             this._controls[mode] = btn;
         } else if (control == 'link') {
             var link = new Element('a', { href: '#', className:  this.options[mode + 'ClassName'] });
-            link.observe('click', 'cancel' == mode ? this._boundCancelHandler : this._boundSubmitHandler);
+            link.addEventListener('click', 'cancel' == mode ? this._boundCancelHandler : this._boundSubmitHandler);
             link.appendChild(document.createTextNode(text));
             if (extraClasses) {
                 link.addClassName(extraClasses);
@@ -194,7 +194,7 @@ InPlaceEditor = Class.create(
         }
         fld.setStyle({ width: w });
         if (this.options.submitOnBlur) {
-            fld.observe('blur', this._boundSubmitHandler);
+            fld.addEventListener('blur', this._boundSubmitHandler);
         }
         this._controls.editor = fld;
         if (this.options.loadTextURL) {
@@ -214,7 +214,7 @@ InPlaceEditor = Class.create(
         }
 
         this._form = new Element('form', { id: this.options.formId, className: this.options.formClassName });
-        this._form.observe('submit', this._boundSubmitHandler);
+        this._form.addEventListener('submit', this._boundSubmitHandler);
         this.createEditField();
         if (this._controls.editor.tagName.toLowerCase() == 'textarea') {
             this._form.appendChild(new Element('br'));
@@ -255,7 +255,7 @@ InPlaceEditor = Class.create(
             this.postProcessEditField();
         }
         if (e) {
-            Event.stop(e);
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -292,7 +292,7 @@ InPlaceEditor = Class.create(
     {
         this.wrapUp();
         if (e) {
-            Event.stop(e);
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -324,7 +324,7 @@ InPlaceEditor = Class.create(
             new Ajax.Request(this.url, options);
         }
         if (e) {
-            Event.stop(e);
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -409,10 +409,10 @@ InPlaceEditor = Class.create(
             listener = this[pair.value].bind(this);
             this._listeners[pair.key] = listener;
             if (!this.options.externalControlOnly) {
-                this.element.observe(pair.key, listener);
+                this.element.addEventListener(pair.key, listener);
             }
             if (this.options.externalControl) {
-                this.options.externalControl.observe(pair.key, listener);
+                this.options.externalControl.addEventListener(pair.key, listener);
             }
         }.bind(this));
     },

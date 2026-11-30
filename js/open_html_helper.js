@@ -43,10 +43,10 @@ var Horde_Html_Helper = {
                     );
                 cell.appendChild(link);
 
-                link.observe('click', function(e) {
+                link.addEventListener('click', function(e) {
                     this.targetElement.setValue($F(this.targetElement) + i[1] + ' ');
-                    e.stop();
-                }.bindAsEventListener(this));
+                    e.preventDefault(); e.stopPropagation();
+                }.bind(this));
             });
 
             row.insert(cell);

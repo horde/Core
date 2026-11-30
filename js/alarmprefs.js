@@ -25,10 +25,10 @@ var HordeAlarmPrefs = {
 
     onDomLoad: function()
     {
-        $(this.pref).observe('change', this.updateParams.bind(this));
+        $(this.pref).addEventListener('change', this.updateParams.bind(this));
         this.updateParams();
     }
 
 };
 
-document.observe('dom:loaded', HordeAlarmPrefs.onDomLoad.bind(HordeAlarmPrefs));
+document.addEventListener('DOMContentLoaded', HordeAlarmPrefs.onDomLoad.bind(HordeAlarmPrefs));

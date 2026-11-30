@@ -29,7 +29,7 @@ var AccessKeys = {
                     elts.slice(1).invoke('writeAttribute', 'accesskey', null);
                 }
 
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
 
                 if (Prototype.Browser.Opera && elt.tagName == 'LABEL') {
                     elt = $(elt.readAttribute('for'));
@@ -73,4 +73,4 @@ var AccessKeys = {
     }
 };
 
-document.observe('keydown', AccessKeys.keydownHandler.bindAsEventListener(AccessKeys));
+document.addEventListener('keydown', AccessKeys.keydownHandler.bind(AccessKeys));

@@ -181,7 +181,7 @@ var HordeCore = {
             sf = new Element('IFRAME', { name: 'submit_frame', src: 'javascript:false' }).hide();
             $(document.body).insert(sf);
 
-            sf.observe('load', function(sf) {
+            sf.addEventListener('load', function(sf) {
                 this.doActionComplete(form, {
                     responseJSON: (sf.contentDocument || sf.contentWindow.document).body.innerHTML.unescapeHTML().evalJSON(true)
                 }, opts);
@@ -489,21 +489,22 @@ var HordeCore = {
                     m.flags.growl = growl;
 
                     if (alarm.user) {
-                        message.down('select').observe('change', function(e) {
-                            if (e.element().getValue()) {
+                        var alarmSelect = message.down('select');
+                        alarmSelect.addEventListener('change', function(e) {
+                            if (e.target.getValue()) {
                                 this.Growler.ungrowl(growl);
                                 var ajax_params = $H({
                                     alarm: alarm.id,
-                                    snooze: e.element().getValue()
+                                    snooze: e.target.getValue()
                                 });
                                 this.addRequestParams(ajax_params);
                                 new Ajax.Request(this.conf.URI_SNOOZE, {
                                     parameters: ajax_params
                                 });
                             }
-                        }.bindAsEventListener(this))
-                        .observe('click', Event.stop);
-                        message.down('input[type=button]').observe('click', function() {
+                        }.bind(this));
+                        alarmSelect.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); });
+                        message.down('input[type=button]').addEventListener('click', function() {
                             var ajax_params = $H({
                                 alarm: alarm.id,
                                 snooze: -1
@@ -832,11 +833,11 @@ var HordeCore = {
 
 };
 
-document.observe('dom:loaded', HordeCore.onDomLoad.bind(HordeCore));
-document.observe('Growler:destroyed', HordeCore.onGrowlerDestroy.bindAsEventListener(HordeCore));
-document.observe('Growler:linkClick', function(e) {
-    window.location.assign(e.memo.href);
+document.addEventListener('DOMContentLoaded', HordeCore.onDomLoad.bind(HordeCore));
+document.addEventListener('Growler:destroyed', HordeCore.onGrowlerDestroy.bind(HordeCore));
+document.addEventListener('Growler:linkClick', function(e) {
+    window.location.assign(e.detail.href);
 });
-document.observe('HordeCore:runTasks', function(e) {
-    this.tasksHandler(e.memo);
-}.bindAsEventListener(HordeCore));
+document.addEventListener('HordeCore:runTasks', function(e) {
+    this.tasksHandler(e.detail);
+}.bind(HordeCore));
