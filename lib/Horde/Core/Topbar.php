@@ -339,7 +339,7 @@ class Horde_Core_Topbar
      */
     protected function _sortByName($a, $b)
     {
-        return strcoll((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+        return \Horde\Util\Collation::compare((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
     }
 
     /**

@@ -34,7 +34,7 @@ class Horde_Core_Ajax_Imple_SpellChecker extends Horde_Core_Ajax_Imple
 
         if (!isset($params['locales'])) {
             $key_list = array_keys($registry->nlsconfig->spelling);
-            asort($key_list, SORT_LOCALE_STRING);
+            \Horde\Util\Collation::asort($key_list);
 
             $params['locales'] = [];
             foreach ($key_list as $lcode) {

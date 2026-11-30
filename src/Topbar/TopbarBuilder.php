@@ -505,7 +505,7 @@ class TopbarBuilder
         unset($params);
 
         uasort($prefsApps, static function ($a, $b) {
-            return strcoll((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+            return \Horde\Util\Collation::compare((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
         });
 
         foreach ($prefsApps as $app => $params) {
