@@ -28,6 +28,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 
 #[CoversClass(OidcPreLogoutHandler::class)]
 final class OidcPreLogoutHandlerTest extends TestCase
@@ -47,13 +48,13 @@ final class OidcPreLogoutHandlerTest extends TestCase
              ->willReturn('https://horde.example.org/horde/services/portal/');
 
         $this->handler = new OidcPreLogoutHandler(
-            providerConfig:  $this->providerConfig,
-            tokenService:    $this->tokenService,
-            urlWriter:       $this->urlWriter,
-            httpClient:      $this->createStub(ClientInterface::class),
-            requestFactory:  $this->createStub(RequestFactoryInterface::class),
-            streamFactory:   $this->createStub(StreamFactoryInterface::class),
-            logger:          new NullLogger(),
+            providerConfig: $this->providerConfig,
+            tokenService: $this->tokenService,
+            urlWriter: $this->urlWriter,
+            httpClient: $this->createStub(ClientInterface::class),
+            requestFactory: $this->createStub(RequestFactoryInterface::class),
+            streamFactory: $this->createStub(StreamFactoryInterface::class),
+            logger: new NullLogger(),
         );
     }
 
@@ -62,13 +63,13 @@ final class OidcPreLogoutHandlerTest extends TestCase
         OAuthTokenService $tokenService,
     ): OidcPreLogoutHandler {
         return new OidcPreLogoutHandler(
-            providerConfig:  $providerConfig,
-            tokenService:    $tokenService,
-            urlWriter:       $this->urlWriter,
-            httpClient:      $this->createStub(ClientInterface::class),
-            requestFactory:  $this->createStub(RequestFactoryInterface::class),
-            streamFactory:   $this->createStub(StreamFactoryInterface::class),
-            logger:          new NullLogger(),
+            providerConfig: $providerConfig,
+            tokenService: $tokenService,
+            urlWriter: $this->urlWriter,
+            httpClient: $this->createStub(ClientInterface::class),
+            requestFactory: $this->createStub(RequestFactoryInterface::class),
+            streamFactory: $this->createStub(StreamFactoryInterface::class),
+            logger: new NullLogger(),
         );
     }
 
@@ -198,7 +199,7 @@ final class OidcPreLogoutHandlerTest extends TestCase
         ]);
         $this->tokenService->method('hasTokens')->willReturn(true);
         $this->tokenService->method('remove')
-            ->willThrowException(new \RuntimeException('DB error'));
+            ->willThrowException(new RuntimeException('DB error'));
 
         // Must not throw — failing handler must never prevent logout
         $result = $this->handler->onBeforeLogout('testuser', Horde_Auth::REASON_LOGOUT);

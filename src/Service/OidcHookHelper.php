@@ -20,6 +20,7 @@ use Horde\OAuth\Client\ProviderConfig;
 use Horde\OAuth\Client\TokenRefresher;
 use Horde\OAuth\Client\TokenSet;
 use Horde_Injector;
+use Throwable;
 
 /**
  * OidcHookHelper
@@ -93,7 +94,7 @@ class OidcHookHelper
     ): ?string {
         try {
             $tokenSet = $tokenService->getTokenSet($username, $row['provider_id']);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
 
@@ -138,7 +139,7 @@ class OidcHookHelper
 
             $tokenService->store($username, $row['provider_id'], $newSet);
             return $newSet->accessToken;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return null;
         }
     }

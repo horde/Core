@@ -31,6 +31,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use InvalidArgumentException;
+use Throwable;
 
 /**
  * OidcBackchannelLogoutController
@@ -199,7 +201,7 @@ class OidcBackchannelLogoutController implements RequestHandlerInterface
         try {
             $this->tokenService->remove($uid, $row['provider_id']);
             $this->logger->info("[OidcBCL] Tokens removed for user: $uid");
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->logger->error('[OidcBCL] Failed to remove tokens: ' . $e->getMessage());
         }
 
@@ -292,7 +294,7 @@ class OidcBackchannelLogoutController implements RequestHandlerInterface
             }
             try {
                 return Jwk::toPublicKey($key);
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 continue;
             }
         }

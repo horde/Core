@@ -46,7 +46,7 @@ class OAuthTokenRepositoryFactory
 
         return match (strtolower($driver)) {
             'sql'      => new SqlOAuthTokenRepository(
-                db:     $injector->getInstance(HordeDbService::class)->getAdapter(),
+                db: $injector->getInstance(HordeDbService::class)->getAdapter(),
                 secret: $injector->getInstance(SecretManager::class),
             ),
             default => new NullOAuthTokenRepository(),

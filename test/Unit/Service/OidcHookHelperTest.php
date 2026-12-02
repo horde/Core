@@ -22,6 +22,8 @@ use Horde\Core\Service\OidcHookHelper;
 use Horde\OAuth\Client\TokenSet;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Horde_Injector;
+use RuntimeException;
 
 #[CoversClass(OidcHookHelper::class)]
 final class OidcHookHelperTest extends TestCase
@@ -42,7 +44,9 @@ final class OidcHookHelperTest extends TestCase
         $this->providerConfig->method('listEnabled')->willReturn([]);
 
         $result = OidcHookHelper::findProviderForUser(
-            'testuser', $this->tokenService, $this->providerConfig
+            'testuser',
+            $this->tokenService,
+            $this->providerConfig
         );
 
         self::assertNull($result);
@@ -56,7 +60,9 @@ final class OidcHookHelperTest extends TestCase
         $this->tokenService->method('hasTokens')->willReturn(false);
 
         $result = OidcHookHelper::findProviderForUser(
-            'testuser', $this->tokenService, $this->providerConfig
+            'testuser',
+            $this->tokenService,
+            $this->providerConfig
         );
 
         self::assertNull($result);
@@ -75,7 +81,9 @@ final class OidcHookHelperTest extends TestCase
             ]);
 
         $result = OidcHookHelper::findProviderForUser(
-            'testuser', $this->tokenService, $this->providerConfig
+            'testuser',
+            $this->tokenService,
+            $this->providerConfig
         );
 
         self::assertNotNull($result);
@@ -91,7 +99,9 @@ final class OidcHookHelperTest extends TestCase
         $this->tokenService->method('hasTokens')->willReturn(true);
 
         $result = OidcHookHelper::findProviderForUser(
-            'testuser', $this->tokenService, $this->providerConfig
+            'testuser',
+            $this->tokenService,
+            $this->providerConfig
         );
 
         self::assertSame('provider-a', $result['provider_id']);
@@ -143,13 +153,16 @@ final class OidcHookHelperTest extends TestCase
     public function testGetValidAccessTokenReturnsNullWhenGetTokenSetThrows(): void
     {
         $this->tokenService->method('getTokenSet')
-            ->willThrowException(new \RuntimeException('not found'));
+            ->willThrowException(new RuntimeException('not found'));
 
         $row = ['provider_id' => 'test-provider', 'token_endpoint' => 'https://idp.example.org/token'];
-        $injector = $this->createMock(\Horde_Injector::class);
+        $injector = $this->createMock(Horde_Injector::class);
 
         $result = OidcHookHelper::getValidAccessToken(
-            'testuser', $row, $this->tokenService, $injector
+            'testuser',
+            $row,
+            $this->tokenService,
+            $injector
         );
 
         self::assertNull($result);
@@ -166,10 +179,13 @@ final class OidcHookHelperTest extends TestCase
         $this->tokenService->method('getTokenSet')->willReturn($tokenSet);
 
         $row = ['provider_id' => 'test-provider'];
-        $injector = $this->createMock(\Horde_Injector::class);
+        $injector = $this->createMock(Horde_Injector::class);
 
         $result = OidcHookHelper::getValidAccessToken(
-            'testuser', $row, $this->tokenService, $injector
+            'testuser',
+            $row,
+            $this->tokenService,
+            $injector
         );
 
         self::assertSame('valid-access-token', $result);
@@ -187,10 +203,13 @@ final class OidcHookHelperTest extends TestCase
         $this->tokenService->method('getTokenSet')->willReturn($tokenSet);
 
         $row = ['provider_id' => 'test-provider'];
-        $injector = $this->createMock(\Horde_Injector::class);
+        $injector = $this->createMock(Horde_Injector::class);
 
         $result = OidcHookHelper::getValidAccessToken(
-            'testuser', $row, $this->tokenService, $injector
+            'testuser',
+            $row,
+            $this->tokenService,
+            $injector
         );
 
         self::assertNull($result);
@@ -210,10 +229,13 @@ final class OidcHookHelperTest extends TestCase
 
         // No token_endpoint in row — ProviderConfig::fromArray will return null endpoint
         $row = ['provider_id' => 'test-provider'];
-        $injector = $this->createMock(\Horde_Injector::class);
+        $injector = $this->createMock(Horde_Injector::class);
 
         $result = OidcHookHelper::getValidAccessToken(
-            'testuser', $row, $this->tokenService, $injector
+            'testuser',
+            $row,
+            $this->tokenService,
+            $injector
         );
 
         self::assertNull($result);

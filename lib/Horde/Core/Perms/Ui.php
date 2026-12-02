@@ -69,8 +69,8 @@ class Horde_Core_Perms_Ui
     public function __construct(
         Horde_Perms_Base $perms,
         Horde_Core_Perms $corePerms,
-        ConfigState|null $configState = null,
-        Injector|null $injector = null
+        ?ConfigState $configState = null,
+        ?Injector $injector = null
     ) {
         $this->_perms = $perms;
         $this->_corePerms = $corePerms;

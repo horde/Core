@@ -104,8 +104,7 @@ class DriverChangeMessageStatusTest extends TestCase
 
     private function invalidDataException(): Horde_Exception
     {
-        return new class ('Home Postal Code: Value is over the maximum length of 10.') extends Horde_Exception implements InvalidDataThrowable {
-        };
+        return new class ('Home Postal Code: Value is over the maximum length of 10.') extends Horde_Exception implements InvalidDataThrowable {};
     }
 
     private function driver(Horde_Core_ActiveSync_Connector $connector): Horde_Core_ActiveSync_Driver
