@@ -118,7 +118,6 @@ use Horde\Core\Service\PasswordServiceAuthorizationService;
 use Horde\Core\Service\PermissionService;
 use Horde\Core\Service\PrefsService;
 use Horde\Core\Service\PreLogoutHandlerInterface;
-use Horde\Core\Service\PermissionService;
 use Horde\Core\Service\ServiceCredentialManager;
 use Horde\Core\Service\VersionCheck\VersionService;
 use Horde\Core\Uri\RegistryRouteMapperProvider;
