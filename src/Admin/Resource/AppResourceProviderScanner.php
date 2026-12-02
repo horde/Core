@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Horde\Core\Admin\Resource;
 
 use Horde\Core\Service\ApplicationService;
+use Horde\Injector\Injector;
 use Throwable;
 
 /**
@@ -31,6 +32,7 @@ final class AppResourceProviderScanner
 {
     public function __construct(
         private readonly ApplicationService $applications,
+        private readonly Injector $injector,
     ) {}
 
     /**
@@ -63,7 +65,7 @@ final class AppResourceProviderScanner
             }
 
             try {
-                $bundle = new $class();
+                $bundle = $this->injector->get($class);
                 if (!$bundle instanceof AdminResourceProviderBundle) {
                     continue;
                 }

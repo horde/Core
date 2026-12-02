@@ -20,11 +20,10 @@ namespace Horde\Core\Admin\Resource;
  *
  *     Horde\<App>\<App>AdminResources
  *
- * The class must be constructible with no required arguments
- * and return the resource providers the application exposes to administrators.
+ * The class and its providers are resolved by Horde's injector, so the bundle
+ * may receive dependencies through its constructor. It returns the resource
+ * providers the application exposes to administrators.
  * An application may expose several resource types (e.g. mnemo -> notepads, notes) from one bundle.
- *
- * TODO: Support any arguments the injector can auto-resolve
  *
  * @category Horde
  * @package  Core
