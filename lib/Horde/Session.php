@@ -412,13 +412,19 @@ class Horde_Session implements Horde_Shutdown_Task
                 ini_set('session.gc_maxlifetime', $conf['session']['timeout']);
             }
 
-            session_set_cookie_params(
-                (int) ($conf['session']['timeout'] ?? 0),
-                (string) ($conf['cookie']['path'] ?? ''),
-                (string) ($conf['cookie']['domain'] ?? ''),
-                !empty($conf['use_ssl']) && $conf['use_ssl'] == 1,
-                true
-            );
+            /* Set SameSite on the session cookie.
+             * This prevents CSRF vectors reliant on the browser attaching the cookie to an attacker-triggered GET.
+             * Default to lax type. Admins may override via $conf['cookie']['samesite']
+             * Choose 'None' for embedded/iframe deployments
+             */
+            session_set_cookie_params([
+                'lifetime' => (int) ($conf['session']['timeout'] ?? 0),
+                'path' => (string) ($conf['cookie']['path'] ?? ''),
+                'domain' => (string) ($conf['cookie']['domain'] ?? ''),
+                'secure' => !empty($conf['use_ssl']) && $conf['use_ssl'] == 1,
+                'httponly' => true,
+                'samesite' => (string) ($conf['cookie']['samesite'] ?? 'Lax'),
+            ]);
             session_cache_limiter(
                 is_null($cache_limiter)
                     ? (string) ($conf['session']['cache_limiter'] ?? '')
