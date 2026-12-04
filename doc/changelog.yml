@@ -1,4 +1,17 @@
 ---
+3.4.1:
+  api: 3.4.1
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-04
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    fix: avoid implicit null as array offset
+    fix(activesync): load user flags through the mail API
+    fix: Tolerate requests from Safari's secondary user agent
 3.4.0:
   api: 3.4.0
   state:
