@@ -7155,11 +7155,18 @@ Form.EventObserver = Class.create(Abstract.EventObserver, {
 
     // Bridge: also fire a native CustomEvent so that vanilla
     // addEventListener(eventName, ...) listeners can receive it.
-    element.dispatchEvent(new CustomEvent(eventName, {
+    // Handlers migrated from document.observe() still read event.memo
+    // (Prototype's fire() payload). Mirror memo on the CustomEvent so
+    // both e.detail and e.memo work; otherwise e.memo is undefined and
+    // those listeners throw (e.g. ImpCompose.clickHandler).
+    var nativeEvent = new CustomEvent(eventName, {
       bubbles: bubble,
       cancelable: true,
       detail: memo
-    }));
+    });
+    nativeEvent.eventName = eventName;
+    nativeEvent.memo = memo;
+    element.dispatchEvent(nativeEvent);
 
     return event;
   }
