@@ -798,7 +798,12 @@ var HordeCore = {
 
     onGrowlerDestroy: function(e)
     {
-        var id = e.element().retrieve('alarm');
+        // CustomEvent from Element#fire(); the notice is e.target, not a Prototype event.
+        var elt = e.target;
+        if (elt && elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        var id = $(elt).retrieve('alarm');
         if (id) {
             this.alarms = this.alarms.without(id);
         }

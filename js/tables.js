@@ -37,9 +37,18 @@ function table_makeSortable(table)
         cell.setAttribute('columnIndex', i++);
         cell.setStyle({ cursor: 'pointer' });
         cell.addEventListener('click', function(e) {
-            var c = e.target.closest('th'),
-                a = c.down('a');
+            var node = e.target;
+            if (node.nodeType == Node.TEXT_NODE) {
+                node = node.parentNode;
+            }
+            var c = node.closest('th'),
+                a;
             e.preventDefault(); e.stopPropagation();
+            if (!c) {
+                return true;
+            }
+            c = $(c);
+            a = c.down('a');
             if (a && !a.hasClassName('sortlink')) {
                 return true;
             }

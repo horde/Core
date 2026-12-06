@@ -13,24 +13,24 @@ var Horde_ToolTips =
     {
         if (!this.attached) {
             document.addEventListener('mouseover', function(e) {
-                var a = e.target.closest('a[nicetitle]');
+                var a = this.eventNode(e).closest('a[nicetitle]');
                 if (a) {
                     this.onMouseover(e, $(a));
                 }
             }.bind(this));
             document.addEventListener('mouseout', function(e) {
-                if (e.target.closest('a[nicetitle]')) {
+                if (this.eventNode(e).closest('a[nicetitle]')) {
                     this.out();
                 }
             }.bind(this));
             document.addEventListener('focusin', function(e) {
-                var a = e.target.closest('a[nicetitle]');
+                var a = this.eventNode(e).closest('a[nicetitle]');
                 if (a) {
                     this.onFocus(e, $(a));
                 }
             }.bind(this));
             document.addEventListener('focusout', function(e) {
-                if (e.target.closest('a[nicetitle]')) {
+                if (this.eventNode(e).closest('a[nicetitle]')) {
                     this.out();
                 }
             }.bind(this));
@@ -38,9 +38,18 @@ var Horde_ToolTips =
         }
     },
 
+    eventNode: function(e)
+    {
+        var node = e.target;
+        if (node && node.nodeType == Node.TEXT_NODE) {
+            node = node.parentNode;
+        }
+        return node;
+    },
+
     onMouseover: function(e, elt)
     {
-        this.onOver(e, [ e.clientX, e.clientY ], elt);
+        this.onOver(e, [ e.pageX, e.pageY ], elt);
     },
 
     onFocus: function(e, elt)

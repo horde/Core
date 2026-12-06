@@ -445,10 +445,10 @@ InPlaceEditor = Class.create(
     {
         $H(this._listeners).each(function(pair) {
             if (!this.options.externalControlOnly) {
-                this.element.stopObserving(pair.key, pair.value);
+                this.element.removeEventListener(pair.key, pair.value);
             }
             if (this.options.externalControl) {
-                this.options.externalControl.stopObserving(pair.key, pair.value);
+                this.options.externalControl.removeEventListener(pair.key, pair.value);
             }
         }.bind(this));
     },

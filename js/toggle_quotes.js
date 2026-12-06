@@ -16,6 +16,11 @@ var Horde_ToggleQuotes = {
 
         var elt = e.target;
 
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
+
         while (Object.isElement(elt)) {
             if (elt.match('SPAN.toggleQuoteShow')) {
                 [ elt, elt.next() ].invoke('toggle');

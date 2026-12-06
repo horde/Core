@@ -489,6 +489,11 @@ var Horde_Tree = Class.create({
     {
         var elt = e.target, id;
 
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
+
         if (elt.hasClassName('horde-tree-icon')) {
             elt = elt.up().previous();
         } else if (elt.hasClassName('horde-toggle')) {

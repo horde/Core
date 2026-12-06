@@ -85,9 +85,9 @@ var KeyNavList = Class.create({
 
     destroy: function()
     {
-        document.stopObserving('click', this.onClickFunc);
-        document.stopObserving('keydown', this.onKeyDownFunc);
-        Event.stopObserving(window, 'resize', this.resizeFunc);
+        document.removeEventListener('click', this.onClickFunc);
+        $(this.opts.keydownObserver).removeEventListener('keydown', this.onKeyDownFunc);
+        window.removeEventListener('resize', this.resizeFunc);
         if (this.div && this.div.parentNode) {
             this.div.remove();
         }
@@ -240,7 +240,11 @@ var KeyNavList = Class.create({
     onClick: function(e)
     {
         if (this.active && this.ignore != e) {
-            var elt = e.target.closest('LI');
+            var node = e.target;
+            if (node.nodeType == Node.TEXT_NODE) {
+                node = node.parentNode;
+            }
+            var elt = $(node.closest('LI'));
 
             if (elt &&
                 (elt == this.div || elt.descendantOf(this.div))) {
