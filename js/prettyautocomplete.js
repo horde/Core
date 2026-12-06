@@ -343,6 +343,10 @@ var PrettyAutocompleter = Class.create({
     clickHandler: function(e)
     {
         var elt = e.target;
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
         if (elt.hasClassName(this.p.removeClass)) {
             this.removeItemNode(elt.up('li'));
         }
@@ -351,8 +355,13 @@ var PrettyAutocompleter = Class.create({
 
     dblclickHandler: function(e)
     {
-        var elt = e.target.closest('li');
+        var node = e.target;
+        if (node.nodeType == Node.TEXT_NODE) {
+            node = node.parentNode;
+        }
+        var elt = node.closest('li');
         if (elt) {
+            elt = $(elt);
             this.addNewItemNode($F(this.input));
             this.updateInput(elt);
         } else {
@@ -393,7 +402,7 @@ var PrettyAutocompleter = Class.create({
 
     knlShow: function(l)
     {
-        this.input.stopObserving('blur', this.boundProcessValue);
+        this.input.removeEventListener('blur', this.boundProcessValue);
     },
 
     knlHide: function(l)

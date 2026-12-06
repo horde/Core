@@ -144,7 +144,8 @@ var SpellChecker = Class.create({
         if (!this.reviewDiv) {
             this.reviewDiv = new Element('DIV', { className: this.target.readAttribute('class') }).addClassName('spellcheck').setStyle({ overflow: 'auto' });
             if (this.resumeOnDblClick) {
-                this.reviewDiv.addEventListener('dblclick', this.resume.bind(this));
+                this.resumeHandler = this.resume.bind(this);
+                this.reviewDiv.addEventListener('dblclick', this.resumeHandler);
             }
         }
 
@@ -177,6 +178,11 @@ var SpellChecker = Class.create({
     {
         var data = [], index, elt = e.target;
 
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
+
         if (this.disabled) {
             return;
         }
@@ -198,7 +204,7 @@ var SpellChecker = Class.create({
             this.lc.ignoreClick(e);
             e.preventDefault(); e.stopPropagation();
         } else if (elt.hasClassName('spellcheckIncorrect')) {
-            index = e.target.readAttribute('index');
+            index = elt.readAttribute('index');
 
             $A(this.suggestions[index]).each(function(node) {
                 data.push({ l: node, v: node });
@@ -244,7 +250,7 @@ var SpellChecker = Class.create({
         this.target.enable();
 
         if (this.resumeOnDblClick) {
-            this.reviewDiv.stopObserving('dblclick');
+            this.reviewDiv.removeEventListener('dblclick', this.resumeHandler);
         }
         this.reviewDiv.remove();
         this.reviewDiv = null;

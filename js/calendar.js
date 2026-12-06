@@ -274,6 +274,11 @@ var Horde_Calendar =
     {
         var elt = e.target, day;
 
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
+
         if (elt.hasClassName('hordeCalendarDay')) {
             this.hideCal();
             this.trigger.fire('Horde_Calendar:select', new Date(this.year, this.month, parseInt(elt.textContent || elt.innerText, 10)));

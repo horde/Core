@@ -155,7 +155,7 @@ var ColorPicker = Class.create({
         }
 
         this.listeners.each(function(l) {
-            $(l[0]).stopObserving(l[1], l[2]);
+            $(l[0]).removeEventListener(l[1], l[2]);
         });
 
         this.listeners = null;
@@ -173,9 +173,18 @@ var ColorPicker = Class.create({
         });
     },
 
+    eventElement: function(e)
+    {
+        var node = e.target;
+        if (node && node.nodeType == Node.TEXT_NODE) {
+            node = node.parentNode;
+        }
+        return $(node);
+    },
+
     point: function(o, a, b, e, oH)
     {
-        this.commit(o, [ e.pointerX() + a, e.pointerY() + b ], oH);
+        this.commit(o, [ e.pageX + a, e.pageY + b ], oH);
     },
 
     commit: function(o, v, oH)
@@ -212,12 +221,13 @@ var ColorPicker = Class.create({
     coreXY: function(e, o)
     {
         if (o == 'color-picker') {
-            if (e.element().up('#color-picker-hex-form') &&
+            if (this.eventElement(e).up('#color-picker-hex-form') &&
                 !$('color-picker-hex').visible()) {
                 return;
             }
         } else {
-            e.stop();
+            e.preventDefault();
+            e.stopPropagation();
         }
 
         if (!this.stop) {
@@ -235,12 +245,12 @@ var ColorPicker = Class.create({
         }
 
         if (o == 'color-picker-resize') {
-            oX = -(e.pointerX());
-            oY = -(e.pointerY());
+            oX = -e.pageX;
+            oY = -e.pageY;
             oH = parseInt($('color-picker-sphere').getStyle('height'), 10);
         } else {
-            oX = parseInt($(o).getStyle('left'), 10) - e.pointerX();
-            oY = parseInt($(o).getStyle('top'), 10) - e.pointerY();
+            oX = parseInt($(o).getStyle('left'), 10) - e.pageX;
+            oY = parseInt($(o).getStyle('top'), 10) - e.pageY;
             oH = null;
         }
 
@@ -285,18 +295,20 @@ var ColorPicker = Class.create({
 
     editHex: function(e)
     {
-        e.element().hide().next().setValue('#' + Color.hsv2hex(this.hsv)).show().focus();
+        this.eventElement(e).hide().next().setValue('#' + Color.hsv2hex(this.hsv)).show().focus();
     },
 
     editHexSubmit: function(e)
     {
-        var hex = $F(e.element().down('INPUT'));
+        var form = this.eventElement(e),
+            hex = $F(form.down('INPUT'));
         $('color-picker-hex').update(hex);
         this.hsv = Color.hex2hsv(hex);
         this.coords(parseInt($('color-picker-sphere').getStyle('width'), 10));
         this.updateColor();
-        e.element().down().show().next().hide();
-        e.stop();
+        form.down().show().next().hide();
+        e.preventDefault();
+        e.stopPropagation();
     }
 
 }),
