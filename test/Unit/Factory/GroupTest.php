@@ -18,9 +18,14 @@ declare(strict_types=1);
 
 namespace Horde\Core\Test\Unit\Factory;
 
+use Horde\Core\Service\GroupCapabilities;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
+use Horde_Cache;
+use Horde_Cache_Storage_Mock;
 use Horde_Core_Factory_Group;
+use Horde_Core_Group_None;
+use Horde_Group_Mock;
 use Horde_Injector;
 use Horde_Injector_TopLevel;
 
@@ -33,12 +38,35 @@ class GroupTest extends TestCase
         $injector->bindFactory('Horde_Group', 'Horde_Core_Factory_Group', 'create');
         $GLOBALS['conf']['group']['driver'] = 'None';
         $group = $injector->get('Horde_Group');
-        $this->assertInstanceOf('Horde_Core_Group_None', $group);
+        $this->assertInstanceOf(Horde_Core_Group_None::class, $group);
+        $this->assertInstanceOf(GroupCapabilities::class, $group);
         $this->assertTrue($group->readOnly());
         $this->assertFalse($group->renameSupported());
+        $this->assertFalse($group->supportsRename());
+        $this->assertTrue($group->groupFeaturesDisabled());
         $this->assertSame([], $group->listAll());
         $this->expectException('Horde_Group_Exception');
         $group->create('x');
+    }
+
+    /**
+     * Horde_Group_Base shares one list cache key between drivers. A list
+     * cached by the previously configured backend must not resurface once
+     * the driver is switched to None.
+     */
+    public function testNoneIgnoresSharedGroupCache()
+    {
+        $cache = new Horde_Cache(new Horde_Cache_Storage_Mock());
+        $previous = new Horde_Group_Mock(['cache' => $cache]);
+        $previous->create('admins');
+        $this->assertCount(1, $previous->listAll());
+
+        $group = new Horde_Core_Group_None(['cache' => $cache]);
+        $this->assertSame([], $group->listAll());
+        $this->assertSame([], $group->listGroups('alice'));
+
+        $group->setCache($cache);
+        $this->assertSame([], $group->listAll());
     }
 
     public function testMock()

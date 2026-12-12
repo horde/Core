@@ -86,7 +86,9 @@ class GroupServiceFactoryTest extends TestCase
 
         $result = (new GroupServiceFactory())->create($injector);
 
-        $this->assertInstanceOf(MockGroupService::class, $result);
+        // Exact class: NoGroupService extends MockGroupService and must not
+        // satisfy this test.
+        $this->assertSame(MockGroupService::class, $result::class);
     }
 
     public function testNoneDriverReturnsReadOnlyNoGroupService(): void

@@ -30,6 +30,17 @@ use Horde\Core\Service\Exception\GroupReadOnlyException;
  */
 class NoGroupService extends MockGroupService implements GroupCapabilities
 {
+    /**
+     * Constructor.
+     *
+     * Takes no fixtures: MockGroupService would feed them through create(),
+     * which this service rejects.
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
     public function create(string $name): GroupInfo
     {
         throw new GroupReadOnlyException('Groups are disabled');
