@@ -12,6 +12,7 @@
  * @package   Core
  */
 
+use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Horde;
 
 /**
@@ -209,7 +210,9 @@ class Horde_Core_Topbar
         ];
 
         /* Add connected accounts link. */
-        if ($registry->getAuth()) {
+        if ($registry->getAuth()
+            && $injector->get(ConfigLoader::class)->load('horde')
+                ->get('oauth_login.show_connected_accounts', true)) {
             $menu['connected_accounts'] = [
                 'menu_parent' => 'settings',
                 'name' => Horde_Core_Translation::t('Connected Accounts'),
