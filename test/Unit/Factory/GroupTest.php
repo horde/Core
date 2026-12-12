@@ -27,6 +27,20 @@ use Horde_Injector_TopLevel;
 #[CoversMethod(Horde_Core_Factory_Group::class, 'create')]
 class GroupTest extends TestCase
 {
+    public function testNone()
+    {
+        $injector = new Horde_Injector(new Horde_Injector_TopLevel());
+        $injector->bindFactory('Horde_Group', 'Horde_Core_Factory_Group', 'create');
+        $GLOBALS['conf']['group']['driver'] = 'None';
+        $group = $injector->get('Horde_Group');
+        $this->assertInstanceOf('Horde_Core_Group_None', $group);
+        $this->assertTrue($group->readOnly());
+        $this->assertFalse($group->renameSupported());
+        $this->assertSame([], $group->listAll());
+        $this->expectException('Horde_Group_Exception');
+        $group->create('x');
+    }
+
     public function testMock()
     {
         $injector = new Horde_Injector(new Horde_Injector_TopLevel());

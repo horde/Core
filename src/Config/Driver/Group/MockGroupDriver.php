@@ -24,7 +24,8 @@ use Horde\Core\Config\Metadata\ValidationResult;
 /**
  * Mock group driver configuration metadata.
  *
- * Dummy driver that provides no group functionality.
+ * Writable in-memory driver that forgets everything between requests.
+ * Intended for testing. See NoGroupDriver for disabling groups.
  *
  * @author    Ralf Lang <ralf.lang@ralf-lang.de>
  * @category  Horde
@@ -41,7 +42,7 @@ class MockGroupDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'No Groups';
+        return 'In Memory Testing';
     }
 
     public function getType(): string

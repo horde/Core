@@ -19,6 +19,7 @@ namespace Horde\Core\Factory;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Service\GroupService;
 use Horde\Core\Service\MockGroupService;
+use Horde\Core\Service\NoGroupService;
 use Horde\Core\Service\SqlGroupService;
 use Horde\Injector\Injector;
 use Horde_Group_Sql;
@@ -65,10 +66,11 @@ class GroupServiceFactory
         return match ($driver) {
             'sql' => $this->createSqlBackend($injector, $params),
             'ldap' => $injector->get(LdapGroupServiceFactory::class)->create($injector),
+            'none' => new NoGroupService(),
             'mock' => new MockGroupService(),
             default => throw new RuntimeException(
                 "Unsupported group driver: {$driver}. "
-                . "Modern GroupService currently supports 'sql', 'ldap' and 'mock'. "
+                . "Modern GroupService currently supports 'sql', 'ldap', 'mock' and 'none'. "
                 . "File and other legacy drivers are not yet ported."
             ),
         };

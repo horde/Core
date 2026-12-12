@@ -20,7 +20,10 @@ use Horde\Core\Factory\LdapGroupServiceFactory;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\State;
 use Horde\Core\Service\LdapGroupService;
+use Horde\Core\Service\Exception\GroupReadOnlyException;
+use Horde\Core\Service\GroupCapabilities;
 use Horde\Core\Service\MockGroupService;
+use Horde\Core\Service\NoGroupService;
 use Horde\Injector\Injector;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -84,6 +87,27 @@ class GroupServiceFactoryTest extends TestCase
         $result = (new GroupServiceFactory())->create($injector);
 
         $this->assertInstanceOf(MockGroupService::class, $result);
+    }
+
+    public function testNoneDriverReturnsReadOnlyNoGroupService(): void
+    {
+        $injector = $this->makeInjector(['group' => ['driver' => 'None']]);
+
+        $result = (new GroupServiceFactory())->create($injector);
+
+        $this->assertInstanceOf(NoGroupService::class, $result);
+        $this->assertInstanceOf(GroupCapabilities::class, $result);
+        $this->assertTrue($result->isReadOnly());
+        $this->assertTrue($result->groupFeaturesDisabled());
+        $this->assertFalse($result->supportsRename());
+        $this->assertSame(0, $result->listAll()->total);
+    }
+
+    public function testNoGroupServiceRejectsWrites(): void
+    {
+        $this->expectException(GroupReadOnlyException::class);
+
+        (new NoGroupService())->create('x');
     }
 
     public function testUnsupportedDriverThrows(): void

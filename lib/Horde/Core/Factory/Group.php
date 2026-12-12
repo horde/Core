@@ -36,6 +36,10 @@ class Horde_Core_Factory_Group extends Horde_Core_Factory_Injector
                     ->create('horde', 'group');
                 break;
 
+            case 'None':
+                $class = 'Horde_Core_Group_None';
+                break;
+
             case 'Sql':
                 $class = 'Horde_Group_Sql';
                 $params['db'] = $injector
