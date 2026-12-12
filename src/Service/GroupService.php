@@ -154,6 +154,9 @@ interface GroupService
      * Check if the backend is read-only
      *
      * @return bool True if backend does not support write operations
+     *
+     * @todo H7: Move to GroupCapabilities and let GroupService extend it,
+     *       so all capability queries live in one place.
      */
     public function isReadOnly(): bool;
 }

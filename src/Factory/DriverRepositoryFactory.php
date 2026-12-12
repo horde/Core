@@ -33,6 +33,7 @@ use Horde\Core\Config\Driver\Auth\SqlAuthDriver;
 use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\Driver\Group\LdapGroupDriver;
 use Horde\Core\Config\Driver\Group\MockGroupDriver;
+use Horde\Core\Config\Driver\Group\NoGroupDriver;
 use Horde\Core\Config\Driver\Group\SqlGroupDriver;
 use Horde\Core\Config\Driver\HashTable\MemcacheDriver;
 use Horde\Core\Config\Driver\HashTable\RedisDriver;
@@ -117,6 +118,7 @@ class DriverRepositoryFactory
         $repository->register(new SqlGroupDriver());
         $repository->register(new LdapGroupDriver());
         $repository->register(new MockGroupDriver());
+        $repository->register(new NoGroupDriver());
 
         // Register Perms drivers (permissions)
         $repository->register(new SqlPermsDriver());
