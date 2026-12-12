@@ -20,6 +20,7 @@ use Horde\Core\Factory\LdapGroupServiceFactory;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\State;
 use Horde\Core\Service\LdapGroupService;
+use Horde\Core\Service\MockGroupService;
 use Horde\Injector\Injector;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -50,6 +51,7 @@ class GroupServiceFactoryTest extends TestCase
 
         $injector = $this->createStub(Injector::class);
         $injector->method('getInstance')->willReturnMap($map);
+        $injector->method('get')->willReturnMap($map);
 
         return $injector;
     }
@@ -73,6 +75,15 @@ class GroupServiceFactoryTest extends TestCase
         $result = $factory->create($injector);
 
         $this->assertSame($expectedService, $result);
+    }
+
+    public function testMockDriverReturnsMockGroupService(): void
+    {
+        $injector = $this->makeInjector(['group' => ['driver' => 'Mock']]);
+
+        $result = (new GroupServiceFactory())->create($injector);
+
+        $this->assertInstanceOf(MockGroupService::class, $result);
     }
 
     public function testUnsupportedDriverThrows(): void
