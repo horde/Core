@@ -120,6 +120,42 @@ class TopbarBuilderTest extends TestCase
         $this->assertSame('Mail', $data->menuTree[0]->label);
     }
 
+    public function testBuildHidesConnectedAccountsWhenDisabled(): void
+    {
+        $registry = $this->registryWithNoServiceLinks();
+        $registry->method('get')->willReturn('/horde');
+        $registry->method('listApps')->willReturn([]);
+        $registry->method('isAdmin')->willReturn(false);
+        $this->pinCommonRegistryReads($registry);
+
+        $session = $this->createMock(SessionAccess::class);
+        $session->expects($this->atLeastOnce())
+            ->method('getAuthId')->willReturn('testuser');
+
+        $builder = new TopbarBuilder(
+            $registry,
+            $this->createStub(PrefsService::class),
+            $this->createStub(PermissionService::class),
+            $session,
+            false,
+        );
+        $data = $builder->build();
+
+        $settings = null;
+        foreach ($data->menuTree as $node) {
+            if ($node->id === 'settings') {
+                $settings = $node;
+                break;
+            }
+        }
+
+        $this->assertNotNull($settings);
+        $this->assertNotContains(
+            'connected_accounts',
+            array_map(static fn($node) => $node->id, $settings->children)
+        );
+    }
+
     public function testBuildSidebarWidth(): void
     {
         $registry = $this->registryWithNoServiceLinks();

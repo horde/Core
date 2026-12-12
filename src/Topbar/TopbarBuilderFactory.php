@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Horde\Core\Topbar;
 
+use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Service\PermissionService;
 use Horde\Core\Service\PrefsService;
 use Horde\Core\Session\SessionAccess;
@@ -35,11 +36,14 @@ class TopbarBuilderFactory
 {
     public function create(Horde_Injector|Injector $injector): TopbarBuilder
     {
+        $config = $injector->get(ConfigLoader::class)->load('horde');
+
         return new TopbarBuilder(
             $injector->get(Horde_Registry::class),
             $injector->get(PrefsService::class),
             $injector->get(PermissionService::class),
             $injector->get(SessionAccess::class),
+            !empty($config->get('oauth_login.show_connected_accounts', true)),
         );
     }
 }

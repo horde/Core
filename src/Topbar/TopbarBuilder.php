@@ -49,6 +49,7 @@ class TopbarBuilder
         private readonly PrefsService $prefs,
         private readonly PermissionService $permissions,
         private readonly SessionAccess $session,
+        private readonly bool $showConnectedAccounts = true,
     ) {}
 
     public function build(string $currentApp = 'horde'): TopbarData
@@ -304,7 +305,7 @@ class TopbarBuilder
         $this->buildAdminMenu($isAdmin, $uid, $flatNodes);
         $this->buildPrefsMenu($currentApp, $isAdmin, $flatNodes);
 
-        if ($uid !== '') {
+        if ($uid !== '' && $this->showConnectedAccounts) {
             $webroot = rtrim($this->registry->get('webroot', 'horde'), '/');
             $flatNodes['connected_accounts'] = [
                 'id' => 'connected_accounts',
