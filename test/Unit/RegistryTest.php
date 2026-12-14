@@ -17,7 +17,9 @@ namespace Horde\Core\Test\Unit;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Horde\Core\Config\State;
 use Horde\Core\Test\Stub\Registryconfig as RegistryconfigStub;
+use Horde_Registry;
 use Horde_Registry_Hordeconfig;
 use Horde_Registry_Hordeconfig_Merged;
 use Horde_Registry_Registryconfig;
@@ -33,6 +35,7 @@ use Horde_Registry_Registryconfig;
 #[CoversClass(Horde_Registry_Registryconfig::class)]
 #[CoversClass(Horde_Registry_Hordeconfig::class)]
 #[CoversClass(Horde_Registry_Hordeconfig_Merged::class)]
+#[CoversClass(Horde_Registry::class)]
 class RegistryTest extends TestCase
 {
     protected string $_tmpdir = '';
@@ -46,6 +49,22 @@ class RegistryTest extends TestCase
             }
             $this->_tmpdir = '';
         }
+    }
+
+    public function testShowServiceUsesDefaultsWhenMenuLinkIsMissing(): void
+    {
+        $registryClass = new \ReflectionClass(Horde_Registry::class);
+        $registry = $registryClass->newInstanceWithoutConstructor();
+        $config = $registryClass->getProperty('_config');
+        $config->setAccessible(true);
+
+        $config->setValue($registry, new State([]));
+        $this->assertTrue($registry->showService('login'));
+
+        $config->setValue($registry, new State([
+            'menu' => ['links' => ['login' => 'never']],
+        ]));
+        $this->assertFalse($registry->showService('login'));
     }
 
     public function testDetectWebroot()

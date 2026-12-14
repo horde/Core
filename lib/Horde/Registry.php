@@ -13,8 +13,10 @@
  */
 
 use Horde\Core\Auth\AuthCredentialStore;
+use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\ConfigMetadataProvider;
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\State;
 use Horde\Core\Editor\TinymcePageBinder;
 use Horde\Core\Factory\AuthBaseFactory;
 use Horde\Core\Factory\ConfigMetadataProviderFactory;
@@ -132,6 +134,19 @@ use Horde\Util\Util;
  */
 class Horde_Registry implements Horde_Shutdown_Task
 {
+    /**
+     * Default visibility for built-in menu services.
+     *
+     * @var array<string, string>
+     */
+    protected const DEFAULT_SERVICE_VISIBILITY = [
+        'help' => 'all',
+        'prefs' => 'authenticated',
+        'problem' => 'all',
+        'login' => 'all',
+        'logout' => 'authenticated',
+    ];
+
     /* Session flags. */
     public const SESSION_NONE = 1;
     public const SESSION_READONLY = 2;
@@ -201,6 +216,13 @@ class Horde_Registry implements Horde_Shutdown_Task
      * @var string
      */
     public $vhost = null;
+
+    /**
+     * Horde configuration state.
+     *
+     * @var State
+     */
+    protected $_config;
 
     /**
      * The list of APIs.
@@ -541,6 +563,7 @@ class Horde_Registry implements Horde_Shutdown_Task
         }
         /* Import and global Horde's configuration values. */
         $this->importConfig('horde');
+        $this->_config = $injector->get(ConfigLoader::class)->load('horde');
         $conf = $GLOBALS['conf'];
 
         /* Set the umask according to config settings. */
@@ -1503,17 +1526,14 @@ class Horde_Registry implements Horde_Shutdown_Task
      */
     public function showService($type)
     {
-        global $conf;
-
         if (!in_array($type, ['help', 'problem', 'logout', 'login', 'prefs'])) {
             return true;
         }
 
-        if (empty($conf['menu']['links'][$type])) {
-            return false;
-        }
-
-        switch ($conf['menu']['links'][$type]) {
+        switch ($this->_config->get(
+            'menu.links.' . $type,
+            self::DEFAULT_SERVICE_VISIBILITY[$type],
+        )) {
             case 'all':
                 return true;
 
