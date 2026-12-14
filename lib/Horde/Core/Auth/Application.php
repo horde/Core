@@ -382,7 +382,7 @@ class Horde_Core_Auth_Application extends Horde_Auth_Base
     /**
      * List all users in the system.
      *
-     * @return array  The array of user IDs.
+     * @return list<non-empty-string>  The array of user IDs.
      * @throws Horde_Auth_Exception
      */
     public function listUsers($sort = false)
@@ -401,15 +401,18 @@ class Horde_Core_Auth_Application extends Horde_Auth_Base
      *
      * @since Horde_Core 2.23.0
      *
-     * @return array  The array of user IDs as keys and names as values.
+     * @param list<non-empty-string>|null $userIds  The user IDs to list. If
+     *                                              null, list all users.
+     * @return array<non-empty-string, string>  The user IDs as keys and
+     *                                          names as values.
      * @throws Horde_Auth_Exception
      */
-    public function listNames()
+    public function listNames(?array $userIds = null)
     {
         $factory = $GLOBALS['injector']
             ->get(Horde_Core_Factory_Identity::class);
         $names = [];
-        foreach ($this->listUsers() as $user) {
+        foreach ($userIds ?? $this->listUsers() as $user) {
             $names[$user] = $factory->create($user)->getName();
         }
         asort($names);
