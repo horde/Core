@@ -22,10 +22,16 @@ class ApplicationListNamesTest extends TestCase
 
     private mixed $originalInjector;
 
+    private bool $hadRegistry;
+
+    private mixed $originalRegistry;
+
     protected function setUp(): void
     {
         $this->hadInjector = array_key_exists('injector', $GLOBALS);
         $this->originalInjector = $GLOBALS['injector'] ?? null;
+        $this->hadRegistry = array_key_exists('registry', $GLOBALS);
+        $this->originalRegistry = $GLOBALS['registry'] ?? null;
     }
 
     protected function tearDown(): void
@@ -34,6 +40,12 @@ class ApplicationListNamesTest extends TestCase
             $GLOBALS['injector'] = $this->originalInjector;
         } else {
             unset($GLOBALS['injector']);
+        }
+
+        if ($this->hadRegistry) {
+            $GLOBALS['registry'] = $this->originalRegistry;
+        } else {
+            unset($GLOBALS['registry']);
         }
     }
 
@@ -74,6 +86,26 @@ class ApplicationListNamesTest extends TestCase
         );
         self::assertSame(['zoe', 'alice'], $factory->created);
         self::assertTrue($auth->listUsersCalled);
+    }
+
+    #[Test]
+    public function listUsersSortsApplicationProvidedIdsWhenRequested(): void
+    {
+        $GLOBALS['registry'] = new class () {
+            public function callAppMethod(string $app, string $method): array
+            {
+                return ['zoe', 'alice'];
+            }
+        };
+        $auth = new class () extends \Horde_Core_Auth_Application {
+            public function __construct()
+            {
+                parent::__construct(['app' => 'imp']);
+                $this->_appCapabilities = ['list'];
+            }
+        };
+
+        self::assertSame(['alice', 'zoe'], $auth->listUsers(true));
     }
 
     private function installIdentityFactory(): object

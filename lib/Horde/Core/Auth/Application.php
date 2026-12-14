@@ -382,6 +382,7 @@ class Horde_Core_Auth_Application extends Horde_Auth_Base
     /**
      * List all users in the system.
      *
+     * @param boolean $sort  Whether to sort the user IDs.
      * @return list<non-empty-string>  The array of user IDs.
      * @throws Horde_Auth_Exception
      */
@@ -391,9 +392,15 @@ class Horde_Core_Auth_Application extends Horde_Auth_Base
             return $this->_base->listUsers($sort);
         }
 
-        return $this->hasCapability('list')
-            ? $GLOBALS['registry']->callAppMethod($this->_app, 'authUserList')
-            : parent::listUsers($sort);
+        if ($this->hasCapability('list')) {
+            $users = $GLOBALS['registry']->callAppMethod(
+                $this->_app,
+                'authUserList'
+            );
+            return $this->_sort($users, $sort);
+        }
+
+        return parent::listUsers($sort);
     }
 
     /**
