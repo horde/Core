@@ -1,4 +1,14 @@
 ---
+3.4.3:
+  api: 3.4.3
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-15
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'fix(core): keep ActiveSync search results fresh with short TTL'
 3.4.2:
   api: 3.4.2
   state:
