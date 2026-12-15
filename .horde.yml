@@ -35,7 +35,7 @@ authors:
     active: false
     role: developer
 version:
-  release: 3.4.1
+  release: 3.4.2
   api: 3.0.0alpha1
 state:
   release: stable
@@ -143,6 +143,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -160,6 +161,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -177,6 +179,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -194,6 +197,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -211,6 +215,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -228,6 +233,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml
@@ -245,6 +251,7 @@ ci-platform:
     - ext-ldap
     - ext-openssl
     - ext-pcre
+    - ext-session
     - ext-simplexml
     - ext-spl
     - ext-xml

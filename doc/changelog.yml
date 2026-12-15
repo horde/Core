@@ -1,4 +1,18 @@
 ---
+3.4.2:
+  api: 3.4.2
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-15
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    fix: React to hide connected account feature
+    fix: Make modern GroupService not crash when group driver is "mock"
+    Merge pull request #263 from horde/fix/prototype-customevent-memo-6_0
+    fix(core): mirror fire() memo on Prototype CustomEvent bridge
 3.4.1:
   api: 3.4.1
   state:
