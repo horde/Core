@@ -42,6 +42,17 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
     public const FOLDER_PART_ID          = 1;
 
     /**
+     * Lifetime (seconds) for cached mailbox/GAL Search and Find result lists.
+     *
+     * Long enough to cover iOS Find paging within one SearchId session;
+     * short enough that a cancelled/restarted search (or an external delete)
+     * does not keep serving stale UIDs for a day.
+     *
+     * @since 3.x
+     */
+    public const SEARCH_RESULT_CACHE_LIFETIME = 120;
+
+    /**
      * Mappings for server uids -> display names. Populated in the const'r
      * so we can use localized text.
      *
@@ -2391,6 +2402,7 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
                 // Must be mail folder
                 try {
                     $results = $this->_imap->deleteMessages($ids, $folderid);
+                    $this->_bumpMailboxSearchCacheGeneration();
                 } catch (Horde_ActiveSync_Exception $e) {
                     $this->_logger->err($e->getMessage());
                 }
@@ -2453,6 +2465,7 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
                 break;
             default:
                 $move_res = $this->_imap->moveMessage($folderid, $ids, $newfolderid);
+                $this->_bumpMailboxSearchCacheGeneration();
         }
         $this->_endBuffer();
 
@@ -2784,16 +2797,24 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
         $type = Horde_String::lower($params->type);
         $rows = null;
         $progress = $params->options['progress'] ?? null;
-        $cacheOptions = $params->options;
-        unset($cacheOptions['progress'], $cacheOptions['deadline'], $cacheOptions['stats']);
+        $cache_key = null;
 
         if ($this->_cache) {
-            $cache_key = 'HCASD:' . $type . ':' . $GLOBALS['registry']->getAuth() . ':' . hash('md5', serialize([$params->query, $params->deepTraversal, $cacheOptions]));
-            if ($this->_cache->exists($cache_key, 0)) {
+            $cache_key = $this->_searchResultsCacheKey($type, $params);
+            if ($this->_cache->exists($cache_key, self::SEARCH_RESULT_CACHE_LIFETIME)) {
                 if ($params->rebuildResults) {
                     $this->_cache->expire($cache_key);
                 } else {
-                    $rows = json_decode($this->_cache->get($cache_key, 0), true);
+                    $decoded = json_decode(
+                        (string) $this->_cache->get(
+                            $cache_key,
+                            self::SEARCH_RESULT_CACHE_LIFETIME
+                        ),
+                        true
+                    );
+                    if (is_array($decoded)) {
+                        $rows = $decoded;
+                    }
                 }
             }
         }
@@ -2830,11 +2851,15 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
                 $this->_endBuffer();
             }
 
-            if ($rows !== null && $this->_cache) {
+            if ($rows !== null && $this->_cache && $cache_key !== null) {
                 $truncated = is_object($params->options['stats'] ?? null)
                     && !empty($params->options['stats']->truncated);
                 if (!$truncated) {
-                    $this->_cache->set($cache_key, json_encode($rows));
+                    $this->_cache->set(
+                        $cache_key,
+                        json_encode($rows),
+                        self::SEARCH_RESULT_CACHE_LIFETIME
+                    );
                 }
             }
         }
@@ -2853,6 +2878,112 @@ class Horde_Core_ActiveSync_Driver extends Horde_ActiveSync_Driver_Base
             total: $total,
             rows: $rows,
             status: 0 /* not yet used */
+        );
+    }
+
+    /**
+     * Build the Horde_Cache key for a Search/Find result list.
+     *
+     * The key includes:
+     * - a per-user mailbox generation counter (bumped on delete/move)
+     * - Find SearchId when present (new search session → miss; paging → hit)
+     * - query + deepTraversal + options, excluding Range and runtime callbacks
+     *   so Find pages (0-100, 100-200) share one cached hit list
+     *
+     * @param string                           $type    Lowercased search type.
+     * @param Horde_ActiveSync_Search_Params   $params  Search parameters.
+     *
+     * @return string
+     */
+    protected function _searchResultsCacheKey(
+        string $type,
+        Horde_ActiveSync_Search_Params $params
+    ): string {
+        $cacheOptions = $params->options;
+        unset(
+            $cacheOptions['progress'],
+            $cacheOptions['deadline'],
+            $cacheOptions['stats'],
+            $cacheOptions['range']
+        );
+
+        $auth = (string) $GLOBALS['registry']->getAuth();
+        $gen = ($type === 'mailbox')
+            ? $this->_getMailboxSearchCacheGeneration($auth)
+            : 0;
+        $session = ($params->searchId !== null && $params->searchId !== '')
+            ? hash('md5', $params->searchId)
+            : '0';
+
+        return sprintf(
+            'HCASD:%s:%s:g%d:s%s:%s',
+            $type,
+            $auth,
+            $gen,
+            $session,
+            hash('md5', serialize([
+                $params->query,
+                $params->deepTraversal,
+                $cacheOptions,
+            ]))
+        );
+    }
+
+    /**
+     * Cache key for the per-user mailbox search generation counter.
+     *
+     * @param string $auth  Authenticated user.
+     *
+     * @return string
+     */
+    protected function _mailboxSearchCacheGenerationKey(string $auth): string
+    {
+        return 'HCASD:mailbox:gen:' . $auth;
+    }
+
+    /**
+     * Current mailbox search-cache generation for $auth.
+     *
+     * @param string $auth  Authenticated user.
+     *
+     * @return int
+     */
+    protected function _getMailboxSearchCacheGeneration(string $auth): int
+    {
+        if (empty($this->_cache) || $auth === '') {
+            return 0;
+        }
+
+        return (int) $this->_cache->get(
+            $this->_mailboxSearchCacheGenerationKey($auth),
+            0
+        );
+    }
+
+    /**
+     * Invalidate all cached mailbox Search/Find hit lists for the current user.
+     *
+     * Bumps a generation counter embedded in cache keys so backends that cannot
+     * list keys by prefix still drop stale result sets on the next lookup.
+     */
+    protected function _bumpMailboxSearchCacheGeneration(): void
+    {
+        if (empty($this->_cache)) {
+            return;
+        }
+
+        $auth = (string) $GLOBALS['registry']->getAuth();
+        if ($auth === '') {
+            return;
+        }
+
+        $key = $this->_mailboxSearchCacheGenerationKey($auth);
+        $gen = (int) $this->_cache->get($key, 0) + 1;
+        // Keep the generation longer than result TTLs so bumps are not lost.
+        $this->_cache->set(
+            $key,
+            (string) $gen,
+            max(86400, self::SEARCH_RESULT_CACHE_LIFETIME * 10)
         );
     }
 
