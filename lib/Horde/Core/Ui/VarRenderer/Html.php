@@ -633,7 +633,8 @@ class Horde_Core_Ui_VarRenderer_Html extends Horde_Core_Ui_VarRenderer
         global $browser;
 
         $varname = $this->_genID($var->getVarName(), false);
-        $color = $var->getValue($vars);
+        $color = (string) $var->getValue($vars);
+        $disabled = $var->isDisabled() ? ' disabled="disabled"' : '';
         if ($color) {
             $style = ' style="background-color:' . htmlspecialchars((string) $color) . ';color:'
                 . (Horde_Image::brightness($color) < 128 ? '#fff' : '#000') . '"';
@@ -642,19 +643,16 @@ class Horde_Core_Ui_VarRenderer_Html extends Horde_Core_Ui_VarRenderer
         }
         $html = '<input type="text" size="10" maxlength="7" name="'
             . htmlspecialchars((string) $var->getVarName()) . '" id="' . $varname . '"' . $style
-            . ' value="' . htmlspecialchars((string) $color)
-            . '" />';
+            . ' value="' . htmlspecialchars($color) . '"' . $disabled . ' />';
         if ($browser->hasFeature('javascript')) {
-            $GLOBALS['injector']->get(Horde_PageOutput::class)->addScriptFile('colorpicker.js', 'horde');
-            $html .= ' '
-                . Horde::link(
-                    '#',
-                    Horde_Core_Translation::t('Color Picker'),
-                    '',
-                    '',
-                    'new ColorPicker({ color: \'' . htmlspecialchars((string) $color) . '\', offsetParent: Event.element(event), update: [[\'' . $varname . '\', \'value\'], [\'' . $varname . '\', \'background\']] }); return false;'
-                )
-                . Horde_Themes_Image::tag('colorpicker.png', ['alt' => Horde_Core_Translation::t('Color Picker'), 'attr' => ['height' => 16]]) . '</a>';
+            $GLOBALS['injector']->get(Horde_PageOutput::class)->addScriptFile('form_helpers.js', 'horde');
+            $pickerColor = preg_replace('/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i', '#$1$1$2$2$3$3', $color);
+            if (!preg_match('/^#[0-9a-f]{6}$/iD', $pickerColor)) {
+                $pickerColor = preg_match('/^[a-z]+$/iD', $color) ? Horde_Image::getHexColor(strtolower($color)) : '#000000';
+            }
+            $html .= ' <input type="color" data-horde-color-picker value="' . strtolower($pickerColor)
+                . '" aria-label="' . htmlspecialchars(Horde_Core_Translation::t('Color Picker')) . '"'
+                . $disabled . ' />';
         }
         return $html;
     }
