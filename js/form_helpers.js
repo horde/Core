@@ -195,3 +195,41 @@ function form_setCursorPosition(id, pos)
         range.scrollIntoView(true);
     }
 }
+
+/** Keep the native color picker and the named text field in sync. */
+document.addEventListener('change', function(event)
+{
+    var input = event.target;
+    if (!(input instanceof HTMLInputElement)) {
+        return;
+    }
+
+    var picker, field, color, rgb, brightness;
+    if (input.type === 'color' && input.hasAttribute('data-horde-color-picker')) {
+        field = input.previousElementSibling;
+        if (!(field instanceof HTMLInputElement) || field.disabled || field.readOnly || input.disabled) {
+            return;
+        }
+
+        color = field.value = input.value;
+        rgb = parseInt(color.substring(1), 16);
+        brightness = Math.round(((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 1000);
+        field.style.backgroundColor = color;
+        field.style.color = brightness < 128 ? '#fff' : '#000';
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+    }
+
+    picker = input.nextElementSibling;
+    if (input.type === 'text' && picker && picker.hasAttribute('data-horde-color-picker')) {
+        color = input.value.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3');
+        if (/^[a-z]+$/i.test(color)) {
+            var context = document.createElement('canvas').getContext('2d');
+            if (context) {
+                context.fillStyle = color;
+                color = context.fillStyle;
+            }
+        }
+        picker.value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#000000';
+    }
+});
