@@ -15,7 +15,7 @@ use Throwable;
  * Holds all data needed for rendering and provides render() method.
  * Does NOT use ancient Horde_View - modern implementation.
  *
- * Copyright 2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.

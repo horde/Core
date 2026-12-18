@@ -16,7 +16,8 @@ declare(strict_types=1);
 
 namespace Horde\Core\Factory;
 
-use Horde\Core\Horde;
+use Horde\Core\Config\ConfigLoader;
+use Horde\Core\Config\State;
 use Horde\Db\Adapter;
 use Horde\Db\Adapter\Mysqli as ModernMysqli;
 use Horde\Db\Adapter\Pdo\Mysql as PdoMysql;
@@ -40,7 +41,25 @@ class DbAdapterFactory
 
     public function create(Injector $injector): Adapter
     {
-        $config = Horde::getDriverConfig('', 'sql');
+        $state = $injector->get(ConfigLoader::class)->load('horde');
+
+        return $this->createFromState($injector, $state);
+    }
+
+    /**
+     * Create an adapter from the Horde configuration state.
+     *
+     * @param Injector $injector Dependency injector
+     * @param State $state Horde configuration state
+     * @return Adapter Configured database adapter
+     * @throws Horde_Exception If the database configuration is missing
+     */
+    private function createFromState(Injector $injector, State $state): Adapter
+    {
+        $config = $state->get('sql', []);
+        if (!is_array($config)) {
+            $config = [];
+        }
 
         if (empty($config['phptype'])) {
             throw new Horde_Exception('The database configuration is missing.');

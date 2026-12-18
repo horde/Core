@@ -19,7 +19,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
  *
  * @author    Mahdi Pasche <pasche@b1-systems.de>
  * @category  Horde
- * @copyright 2013-2022 Horde LLC
+ * @copyright 2013-2022 The Horde Project
  * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package   Core
  */

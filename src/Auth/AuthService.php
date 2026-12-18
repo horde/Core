@@ -3,11 +3,12 @@
 declare(strict_types=1);
 
 /**
- * Copyright 2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
  *
+ * @author   Ralf Lang <ralf.lang@horde.org>
  * @license http://www.horde.org/licenses/lgpl21 LGPL-2.1
  */
 
@@ -17,7 +18,7 @@ use Horde\Auth\AccessDecision;
 use Horde\Auth\AccessPolicy;
 use Horde\Auth\AuthResultFail;
 use Horde\Auth\AuthResultSuccess;
-use Horde\Auth\CredentialProvider;
+use Horde\Auth\CredentialValidator;
 use Horde\Auth\UserDirectory;
 use Horde\Auth\UserEntry;
 use Horde\Auth\UserLifecycleManager;
@@ -27,25 +28,25 @@ use Horde\Injector\Attribute\Factory;
 
 /**
  * Core authentication service orchestrating credential validation,
- * access policy, and identity resolution.
+ * access policy and identity resolution.
  *
  * This is the main entry point for authentication in Horde. It
- * composes a CredentialProvider, AccessPolicy, and IdentityBridgeService
+ * composes a CredentialValidator, AccessPolicy and IdentityBridgeService
  * to produce a full AuthenticationOutcome.
  */
 #[Factory(factory: AuthServiceFactory::class, method: 'create')]
 class AuthService
 {
     public function __construct(
-        private readonly CredentialProvider $provider,
+        private readonly CredentialValidator $provider,
         private readonly AccessPolicy $policy,
         private readonly IdentityBridgeService $identityBridge,
     ) {}
 
     /**
-     * Full authentication flow: policy → credentials → identity resolution.
+     * Full authentication flow: Policy -> credentials -> identity resolution.
      *
-     * Returns an AuthenticationOutcome carrying the identity ID on success,
+     * Returns an AuthenticationOutcome carrying the identity ID on success
      * or denial/failure details otherwise.
      */
     public function authenticate(string $userId, array $credentials): AuthenticationOutcome
@@ -201,7 +202,7 @@ class AuthService
      *
      * Escape hatch for operations not yet wrapped by this service.
      */
-    public function getProvider(): CredentialProvider
+    public function getProvider(): CredentialValidator
     {
         return $this->provider;
     }

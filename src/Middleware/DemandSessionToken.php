@@ -26,7 +26,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * @author    Mahdi Pasche <pasche@b1-systems.de>
  * @author    Ralf Lang <ralf.lang@ralf-lang.de>
  * @category  Horde
- * @copyright 2013-2026 Horde LLC
+ * @copyright 2013-2026 The Horde Project
  * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package   Core
  */

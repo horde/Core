@@ -3,11 +3,12 @@
 declare(strict_types=1);
 
 /**
- * Copyright 2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
  *
+ * @author   Ralf Lang <ralf.lang@horde.org>
  * @license http://www.horde.org/licenses/lgpl21 LGPL-2.1
  */
 
@@ -15,7 +16,7 @@ namespace Horde\Core\Factory;
 
 use Closure;
 use Horde\Auth\AccessPolicy;
-use Horde\Auth\CredentialProvider;
+use Horde\Auth\CredentialValidator;
 use Horde\Auth\Imap;
 use Horde\Auth\Ldap;
 use Horde\Auth\Policy\CompoundPolicy;
@@ -23,7 +24,7 @@ use Horde\Auth\Policy\LockoutPolicy;
 use Horde\Auth\Policy\NullPolicy;
 use Horde\Auth\Sql;
 use Horde\Core\Auth\AuthService;
-use Horde\Core\Auth\CredentialProviderRegistry;
+use Horde\Core\Auth\CredentialValidatorRegistry;
 use Horde\Core\Auth\IdentityBridgeService;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Service\HordeDbService;
@@ -54,7 +55,7 @@ class AuthServiceFactory
         return new AuthService($provider, $policy, $identityBridge);
     }
 
-    private function buildProvider(string $driver, array $params, Injector $injector): CredentialProvider
+    private function buildProvider(string $driver, array $params, Injector $injector): CredentialValidator
     {
         return match ($driver) {
             'sql', 'auto' => $this->createSqlProvider($params, $injector),
@@ -133,7 +134,7 @@ class AuthServiceFactory
         );
     }
 
-    private function createCompositeProvider(array $params, Injector $injector): CredentialProviderRegistry
+    private function createCompositeProvider(array $params, Injector $injector): CredentialValidatorRegistry
     {
         $providers = [];
 
@@ -145,6 +146,6 @@ class AuthServiceFactory
             throw new RuntimeException('Composite auth driver requires at least one sub-driver in params.drivers');
         }
 
-        return new CredentialProviderRegistry(...$providers);
+        return new CredentialValidatorRegistry(...$providers);
     }
 }
