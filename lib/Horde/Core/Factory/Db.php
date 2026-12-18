@@ -124,7 +124,34 @@ class Horde_Core_Factory_Db extends Horde_Core_Factory_Base
      */
     public function getConfig($backend)
     {
-        return Horde\Core\Horde::getDriverConfig($backend ?? '', 'sql');
+        $state = $this->_injector
+            ->get(\Horde\Core\Config\ConfigLoader::class)
+            ->load('horde');
+
+        $sqlConfig = $state->get('sql', []);
+        if (!is_array($sqlConfig)) {
+            $sqlConfig = [];
+        }
+
+        if ($backend === null || $backend === '') {
+            return $sqlConfig;
+        }
+
+        $params = $state->get($backend . '.params', []);
+        if (!is_array($params)) {
+            return $sqlConfig;
+        }
+
+        $params['umask'] = $state->get('umask');
+        $result = array_merge($sqlConfig, $params);
+
+        if (($params['protocol'] ?? null) === 'unix') {
+            unset($result['hostspec'], $result['port']);
+        } else {
+            unset($result['socket']);
+        }
+
+        return $result;
     }
 
     /**
