@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Core\Config\ConfigLoader;
+use Horde\Core\Config\State;
 use Horde\HashTable\HashTable;
 use Horde\Injector\Injector;
 
@@ -46,18 +48,19 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
      */
     public function create(Horde_Injector|Injector $injector)
     {
-        global $conf;
+        $state = $injector->get(ConfigLoader::class)->load('horde');
 
         $params = [
             'compress' => true,
             'logger' => $injector->get(Horde_Core_Log_Wrapper::class),
         ];
-        if (isset($conf['cache']['default_lifetime'])) {
-            $params['lifetime'] = $conf['cache']['default_lifetime'];
+        $lifetime = $state->get('cache.default_lifetime');
+        if ($lifetime !== null) {
+            $params['lifetime'] = $lifetime;
         }
 
-        $driver = $this->getDriverName();
-        $sparams = Horde::getDriverConfig('cache', $driver);
+        $driver = $this->getDriverName($state);
+        $sparams = $this->getDriverConfig($state, $driver);
 
         switch ($driver) {
             case 'hashtable':
@@ -70,7 +73,7 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
                  * descriptive message; the deprecated
                  * Horde_Core_HashTable_Wrapper is no longer consulted (see
                  * {@see _resolveHashTable()} and issue #159). */
-                $sparams['hashtable'] = $this->_resolveHashTable($injector);
+                $sparams['hashtable'] = $this->_resolveHashTable($injector, $state);
                 $driver = 'Horde_Cache_Storage_Hashtable';
                 unset($sparams['driverconfig'], $sparams['umask']);
                 break;
@@ -87,24 +90,25 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
                 break;
 
             case 'sql':
-                $sparams['db'] = $injector->get(Horde_Core_Factory_Db::class)->create('horde', 'cache');
+                $sparams['db'] = $injector->get('Horde_Db_Adapter');
                 unset($sparams['driverconfig'], $sparams['umask']);
                 break;
         }
 
         $storage = $this->storage = $this->_getStorage($driver, $sparams);
 
-        if (!empty($conf['cache']['use_memorycache'])
+        $memoryCache = $state->get('cache.use_memorycache');
+        if (!empty($memoryCache)
             && in_array($driver, ['file', 'sql'])) {
-            switch (Horde_String::lower($conf['cache']['use_memorycache'])) {
+            switch (Horde_String::lower($memoryCache)) {
                 case 'hashtable':
                 case 'memcache':
                     $storage = new Horde_Cache_Storage_Stack([
                         'stack' => [
                             $this->_getStorage(
-                                $conf['cache']['use_memorycache'],
+                                $memoryCache,
                                 [
-                                    'hashtable' => $this->_resolveHashTable($injector),
+                                    'hashtable' => $this->_resolveHashTable($injector, $state),
                                 ]
                             ),
                             $storage,
@@ -124,13 +128,11 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
      *
      * @return string  Lowercase driver name.
      */
-    public function getDriverName()
+    public function getDriverName(State $state)
     {
-        global $conf;
-
-        $driver = empty($conf['cache']['driver'])
+        $driver = empty($state->get('cache.driver'))
             ? 'null'
-            : Horde_String::lower($conf['cache']['driver']);
+            : Horde_String::lower($state->get('cache.driver'));
 
         switch ($driver) {
             case 'none':
@@ -145,6 +147,33 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
         }
 
         return $driver;
+    }
+
+    /**
+     * Return the cache driver parameters from configuration state.
+     *
+     * @param State $state Horde configuration state
+     * @param string $driver Cache driver name
+     * @return array<string, mixed>
+     */
+    private function getDriverConfig(State $state, string $driver): array
+    {
+        $driverConfig = $state->get($driver, []);
+        if (!is_array($driverConfig)) {
+            $driverConfig = [];
+        }
+
+        $params = $state->get('cache.params', []);
+        if (!is_array($params)) {
+            $params = [];
+        }
+
+        $umask = $state->get('umask');
+        if ($umask !== null) {
+            $params['umask'] = $umask;
+        }
+
+        return array_merge($driverConfig, $params);
     }
 
     /**
@@ -185,12 +214,12 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
      * @throws Horde_Cache_Exception When the modern Horde\HashTable\HashTable
      *                               binding cannot be resolved.
      */
-    protected function _resolveHashTable($injector): HashTable
+    protected function _resolveHashTable($injector, State $state): HashTable
     {
         try {
             return $injector->get(HashTable::class);
         } catch (Throwable $e) {
-            $hashtableDriver = $this->_describeConfiguredHashTableDriver();
+            $hashtableDriver = $this->_describeConfiguredHashTableDriver($state);
             /* Horde_Cache_Exception extends Horde_Exception_Wrapped, whose
              * constructor accepts only (message, code) and drops a 3rd
              * Throwable arg. The original error is preserved inline in the
@@ -224,13 +253,11 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
      *
      * @return string|null
      */
-    private function _describeConfiguredHashTableDriver(): ?string
+    private function _describeConfiguredHashTableDriver(State $state): ?string
     {
-        global $conf;
-
-        return empty($conf['hashtable']['driver'])
+        return empty($state->get('hashtable.driver'))
             ? null
-            : (string) $conf['hashtable']['driver'];
+            : (string) $state->get('hashtable.driver');
     }
 
 }
