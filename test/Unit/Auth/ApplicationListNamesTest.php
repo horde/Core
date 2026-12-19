@@ -14,8 +14,9 @@ namespace Horde\Core\Test\Unit\Auth;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Horde_Core_Auth_Application;
 
-#[CoversClass(\Horde_Core_Auth_Application::class)]
+#[CoversClass(Horde_Core_Auth_Application::class)]
 class ApplicationListNamesTest extends TestCase
 {
     private bool $hadInjector;
@@ -91,13 +92,13 @@ class ApplicationListNamesTest extends TestCase
     #[Test]
     public function listUsersSortsApplicationProvidedIdsWhenRequested(): void
     {
-        $GLOBALS['registry'] = new class () {
+        $GLOBALS['registry'] = new class {
             public function callAppMethod(string $app, string $method): array
             {
                 return ['zoe', 'alice'];
             }
         };
-        $auth = new class () extends \Horde_Core_Auth_Application {
+        $auth = new class extends Horde_Core_Auth_Application {
             public function __construct()
             {
                 parent::__construct(['app' => 'imp']);
@@ -110,7 +111,7 @@ class ApplicationListNamesTest extends TestCase
 
     private function installIdentityFactory(): object
     {
-        $factory = new class () {
+        $factory = new class {
             public array $created = [];
 
             public function create(string $user): object
@@ -118,9 +119,7 @@ class ApplicationListNamesTest extends TestCase
                 $this->created[] = $user;
 
                 return new class ($user) {
-                    public function __construct(private string $user)
-                    {
-                    }
+                    public function __construct(private string $user) {}
 
                     public function getName(): string
                     {
@@ -131,9 +130,7 @@ class ApplicationListNamesTest extends TestCase
         };
 
         $GLOBALS['injector'] = new class ($factory) {
-            public function __construct(private object $factory)
-            {
-            }
+            public function __construct(private object $factory) {}
 
             public function get(string $class): object
             {
@@ -144,14 +141,12 @@ class ApplicationListNamesTest extends TestCase
         return $factory;
     }
 
-    private function authWithUsers(array $users): \Horde_Core_Auth_Application
+    private function authWithUsers(array $users): Horde_Core_Auth_Application
     {
-        return new class ($users) extends \Horde_Core_Auth_Application {
+        return new class ($users) extends Horde_Core_Auth_Application {
             public bool $listUsersCalled = false;
 
-            public function __construct(private array $users)
-            {
-            }
+            public function __construct(private array $users) {}
 
             public function listUsers($sort = false)
             {

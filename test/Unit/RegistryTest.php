@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Copyright 2011-2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2011-2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
@@ -23,6 +23,7 @@ use Horde_Registry;
 use Horde_Registry_Hordeconfig;
 use Horde_Registry_Hordeconfig_Merged;
 use Horde_Registry_Registryconfig;
+use ReflectionClass;
 
 /**
  * Tests for Horde_Registry.
@@ -53,7 +54,7 @@ class RegistryTest extends TestCase
 
     public function testShowServiceUsesDefaultsWhenMenuLinkIsMissing(): void
     {
-        $registryClass = new \ReflectionClass(Horde_Registry::class);
+        $registryClass = new ReflectionClass(Horde_Registry::class);
         $registry = $registryClass->newInstanceWithoutConstructor();
         $config = $registryClass->getProperty('_config');
         $config->setAccessible(true);

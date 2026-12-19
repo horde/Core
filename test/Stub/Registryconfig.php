@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Copyright 2017-2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2017-2026 The Horde Project (http://www.horde.org/)
  *
  * See the enclosed file LICENSE for license information (LGPL). If you
  * did not receive this file, see http://www.horde.org/licenses/lgpl21.
  *
  * @category  Horde
- * @copyright 2017 Horde LLC
+ * @copyright 2017 The Horde Project
  * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package   Core
  */
@@ -21,7 +21,7 @@ use Horde_Registry_Registryconfig;
  *
  * @author    Jan Schneider <jan@horde.org>
  * @category  Horde
- * @copyright 2017 Horde LLC
+ * @copyright 2017 The Horde Project
  * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
  * @package   Core
  */

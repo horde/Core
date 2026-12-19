@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Horde\Core\Test\Unit\Factory;
 
+use Horde\Core\Config\State;
 use Horde\HashTable\HashTable;
 use Horde_Cache_Exception;
 use Horde_Core_Factory_Cache;
@@ -30,26 +31,18 @@ use ReflectionProperty;
 /**
  * Unit tests for {@see Horde_Core_Factory_Cache::_resolveHashTable()}.
  *
- * The factory's full create() path touches Horde::getDriverConfig and a
- * matrix of globals that are out of scope for this regression suite. The
- * change under test is local to _resolveHashTable() and its diagnostic
- * helper. Reflection invokes them on a real factory instance so the test
- * exercises the production class without subclassing.
- *
  * Issue horde/Core#159: a misresolved modern HashTable used to silently fall
- * back to the deprecated Horde_Core_HashTable_Wrapper, which an out-of-tree
- * rebind of 'Horde_HashTable' could then route into the modern-shape get()
- * and produce a TypeError. The factory now refuses the silent swap and
- * raises a descriptive Horde_Cache_Exception instead; the wrapper is never
- * consulted.
+ * back to the deprecated Horde_Core_HashTable_Wrapper and produce a TypeError. 
+ * The factory now refuses the silent swap and
+ * raises a descriptive Horde_Cache_Exception instead
  */
 #[CoversClass(Horde_Core_Factory_Cache::class)]
 class CacheResolveHashTableTest extends TestCase
 {
     /**
      * Track $conf so each test starts from a clean slate. Some tests poke
-     * $conf['cache']['driver'] and $conf['hashtable']['driver']; tearDown
-     * restores whatever was there.
+     * $conf['cache']['driver'] and $conf['hashtable']['driver'].
+     * tearDown restores whatever was there.
      *
      * @var array<string, mixed>|null
      */
@@ -73,13 +66,8 @@ class CacheResolveHashTableTest extends TestCase
      * supplied bindings. Unknown keys throw RuntimeException to mimic
      * Horde_Injector behaviour for unbound keys.
      *
-     * Critically: 'Horde_Core_HashTable_Wrapper' is NEVER added to
-     * $instances. A test that fails by reaching the wrapper would surface
-     * here as "No binding for Horde_Core_HashTable_Wrapper" — which is the
-     * exact protection the regression test is asserting.
-     *
      * @param array<string, object|callable> $instances Either an object to
-     *                                                  return, or a callable
+     *                                                  return or a callable
      *                                                  invoked to compute the
      *                                                  return value (used to
      *                                                  inject Throwables).
@@ -111,7 +99,11 @@ class CacheResolveHashTableTest extends TestCase
     {
         $method = new ReflectionMethod(Horde_Core_Factory_Cache::class, '_resolveHashTable');
 
-        return $method->invoke($factory, $injector);
+        return $method->invoke(
+            $factory,
+            $injector,
+            new State($GLOBALS['conf'] ?? [])
+        );
     }
 
     /**
@@ -161,8 +153,7 @@ class CacheResolveHashTableTest extends TestCase
             self::assertStringContainsString('hashtable.driver=memcache', $e->getMessage());
             // The original throwable's class and message are folded into the
             // diagnostic. Horde_Exception_Wrapped's two-arg constructor drops
-            // a 3rd $previous; inlining the cause keeps the operator-visible
-            // trail intact through the wrapping.
+            // a 3rd $previous
             self::assertStringContainsString(RuntimeException::class, $e->getMessage());
             self::assertStringContainsString('Redis client refused connection', $e->getMessage());
             self::assertStringContainsString(
@@ -198,9 +189,7 @@ class CacheResolveHashTableTest extends TestCase
     public function testWrapperFallbackIsNotConsultedOnFailure(): void
     {
         // The makeFactory mock throws "No binding for X" for any key not in
-        // $instances. By omitting 'Horde_Core_HashTable_Wrapper' here and
-        // asserting we receive Horde_Cache_Exception (not RuntimeException
-        // from the mock), we prove the wrapper was never looked up.
+        // $instances.
         $factory = $this->makeFactory([
             HashTable::class => static function (): never {
                 throw new RuntimeException('modern resolution failed');
