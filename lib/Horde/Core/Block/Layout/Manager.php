@@ -91,12 +91,16 @@ class Horde_Core_Block_Layout_Manager extends Horde_Core_Block_Layout implements
      *
      * @param Horde_Core_Block_Collection $collection  TODO
      * @param Horde_Session|null $session  Session for CSRF token checks.
+     * @param string|null $editUrl         URL for layout edit actions.
      */
-    public function __construct(Horde_Core_Block_Collection $collection, ?Horde_Session $session = null)
-    {
+    public function __construct(
+        Horde_Core_Block_Collection $collection,
+        ?Horde_Session $session = null,
+        ?string $editUrl = null
+    ) {
         $this->_collection = $collection;
         $this->_session = $session;
-        $this->_editUrl = Horde::selfUrl();
+        $this->_editUrl = $editUrl ?? (string) Horde::selfUrl();
         $this->_layout = $collection->getLayout();
 
         // Fill the _covered caches and empty rows.

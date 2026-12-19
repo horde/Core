@@ -125,7 +125,7 @@ class Horde_Core_Factory_Db extends Horde_Core_Factory_Base
     public function getConfig($backend)
     {
         $state = $this->_injector
-            ->get(\Horde\Core\Config\ConfigLoader::class)
+            ->get(Horde\Core\Config\ConfigLoader::class)
             ->load('horde');
 
         $sqlConfig = $state->get('sql', []);

@@ -46,9 +46,7 @@ class Horde_Core_Group_None extends Horde_Group_Mock implements GroupCapabilitie
      *
      * @param Horde_Cache $cache  The cache object.
      */
-    public function setCache(Horde_Cache $cache)
-    {
-    }
+    public function setCache(Horde_Cache $cache) {}
 
     public function readOnly()
     {

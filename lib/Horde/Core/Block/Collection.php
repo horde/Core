@@ -88,16 +88,17 @@ class Horde_Core_Block_Collection implements Serializable, JsonSerializable
      * Return the layout manager for this collection.
      *
      * @param Horde_Session|null $session  Session for CSRF token checks.
+     * @param string|null $editUrl         URL for layout edit actions.
      *
      * @return Horde_Core_Block_Layout_Manager  Layout manager object.
      */
-    public function getLayoutManager(?Horde_Session $session = null)
+    public function getLayoutManager(?Horde_Session $session = null, ?string $editUrl = null)
     {
         if ($session === null && isset($GLOBALS['injector'])) {
             $session = $GLOBALS['injector']->get(Horde_Session::class);
         }
 
-        return new Horde_Core_Block_Layout_Manager($this, $session);
+        return new Horde_Core_Block_Layout_Manager($this, $session, $editUrl);
     }
 
     /**
