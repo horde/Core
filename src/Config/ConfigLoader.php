@@ -180,4 +180,9 @@ class ConfigLoader
     {
         $this->cache = [];
     }
+
+    public function getConfigFilePath(string $app, string $file = 'conf.php'): string
+    {
+        return $this->configBase . '/' . $app . '/' . $file;
+    }
 }

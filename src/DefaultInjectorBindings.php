@@ -23,6 +23,7 @@ use Horde\Core\LanguageContextSelector;
 use Horde\Core\Factory\NlsconfigFactory;
 use Horde\Core\Auth\AuthService;
 use Horde\Core\Config\ConfigLoader;
+use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\ConfigMetadataProvider;
 use Horde\Core\Config\BackendConfigLoader;
 use Horde\Core\Config\MotdLoader;
@@ -39,6 +40,7 @@ use Horde\Core\Factory\AuthBaseFactory;
 use Horde\Core\Factory\AuthIsGlobalAdminFactory;
 use Horde\Core\Factory\AuthServiceFactory;
 use Horde\Core\Factory\ConfigLoaderFactory;
+use Horde\Core\Factory\ConfigFileEditorFactory;
 use Horde\Core\Factory\ConfigMetadataProviderFactory;
 use Horde\Core\Factory\DbAdapterFactory;
 use Horde\Core\Factory\DbServiceFactory;
@@ -296,6 +298,7 @@ class DefaultInjectorBindings implements InjectorBindings
             PsrLoggerInterface::class => LoggerFactory::class,
             AuthenticationService::class => AuthenticationServiceFactory::class,
             ConfigLoader::class => ConfigLoaderFactory::class,
+            ConfigFileEditor::class => ConfigFileEditorFactory::class,
             BackendConfigLoader::class => Factory\BackendConfigLoaderFactory::class,
             PrefsConfigLoader::class => PrefsConfigLoaderFactory::class,
             MotdLoader::class => Factory\MotdLoaderFactory::class,
