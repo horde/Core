@@ -36,4 +36,5 @@ enum FieldType: string
     case SWITCH = 'switch';
     case STRING_LIST = 'stringlist';
     case PHP_CODE = 'php';
+    case OBJECT = 'object';
 }

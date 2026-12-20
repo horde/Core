@@ -36,6 +36,7 @@ class PropertyMetadata implements JsonSerializable
     /**
      * @param array<string, mixed> $options Available options for ENUM/MULTI_ENUM types
      * @param array<ValidationRule> $validationRules Custom validation rules
+     * @param array<PropertyMetadata> $objectFields Fields for OBJECT values
      */
     public function __construct(
         public readonly string $name,
@@ -46,6 +47,7 @@ class PropertyMetadata implements JsonSerializable
         public readonly array $options = [],
         public readonly ?ConditionalFields $conditionalFields = null,
         public readonly array $validationRules = [],
+        public readonly array $objectFields = [],
     ) {}
 
     /**
@@ -95,10 +97,37 @@ class PropertyMetadata implements JsonSerializable
             FieldType::BOOLEAN => $this->validateBoolean($value, $errors),
             FieldType::ENUM => $this->validateEnum($value, $errors),
             FieldType::MULTI_ENUM => $this->validateMultiEnum($value, $errors),
+            FieldType::OBJECT => $this->validateObject($value, $errors),
             default => null,
         };
 
         return new ValidationResult($errors);
+    }
+
+    /** @param array<string> $errors */
+    private function validateObject(mixed $value, array &$errors): void
+    {
+        if (!is_array($value)) {
+            $errors[] = "Property '{$this->name}' must be an object";
+            return;
+        }
+        foreach ($this->objectFields as $field) {
+            $errors = array_merge($errors, $field->validate($value[$field->name] ?? null)->getErrors());
+            if ($field->conditionalFields === null) {
+                continue;
+            }
+            $selected = $value[$field->name] ?? $field->default;
+            if ($selected === null) {
+                continue;
+            }
+            $case = is_bool($selected) ? ($selected ? 'true' : 'false') : (string) $selected;
+            foreach ($field->conditionalFields->getFieldsForCase($case) as $conditional) {
+                $errors = array_merge(
+                    $errors,
+                    $conditional->validate($value[$conditional->name] ?? null)->getErrors(),
+                );
+            }
+        }
     }
 
     /**
@@ -180,6 +209,9 @@ class PropertyMetadata implements JsonSerializable
 
         if ($this->conditionalFields !== null) {
             $data['conditionalFields'] = $this->conditionalFields;
+        }
+        if ($this->objectFields !== []) {
+            $data['fields'] = $this->objectFields;
         }
 
         return $data;
