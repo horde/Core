@@ -50,6 +50,38 @@ class ConfigSchema implements JsonSerializable
         return $section->getField($fieldName);
     }
 
+    /** @return array<string, array<string, mixed>> */
+    public function getDefaultConfig(): array
+    {
+        $config = [];
+        foreach ($this->sections as $section) {
+            $values = [];
+            foreach ($section->getFields() as $field) {
+                if ($field->default !== null) {
+                    $values[$field->name] = $field->default;
+                } elseif ($field->type === \Horde\Core\Config\Metadata\FieldType::OBJECT) {
+                    $values[$field->name] = $this->defaultObject($field->objectFields);
+                }
+            }
+            $config[$section->name] = $values;
+        }
+        return $config;
+    }
+
+    /** @param array<\Horde\Core\Config\Metadata\PropertyMetadata> $fields */
+    private function defaultObject(array $fields): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            if ($field->default !== null) {
+                $values[$field->name] = $field->default;
+            } elseif ($field->type === \Horde\Core\Config\Metadata\FieldType::OBJECT) {
+                $values[$field->name] = $this->defaultObject($field->objectFields);
+            }
+        }
+        return $values;
+    }
+
     /** @param array<string, mixed> $config */
     public function validate(array $config): ValidationResult
     {
