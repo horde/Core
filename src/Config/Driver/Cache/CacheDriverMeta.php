@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\Cache;
 
 use Horde\Core\Config\Driver\DriverRepository;
-use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
 use Horde\Core\Config\Metadata\PropertyMetadata;
 use Horde\Core\Config\Metadata\ValidationResult;
@@ -27,14 +26,6 @@ final class CacheDriverMeta
      */
     public function getFields(): array
     {
-        $sqlDrivers = $this->driverRepository->getByType('sql');
-        $sqlOptions = [];
-        $sqlFields = [];
-        foreach ($sqlDrivers as $name => $driver) {
-            $sqlOptions[$name] = $driver->getDescription();
-            $sqlFields[$name] = $driver->getFields();
-        }
-
         return [
             new PropertyMetadata(
                 name: 'default_lifetime',
@@ -58,67 +49,40 @@ final class CacheDriverMeta
                     'sql' => 'SQL database',
                     'xcache' => 'XCache',
                 ],
-                conditionalFields: new ConditionalFields([
-                    'apc' => $this->prefixFields(),
-                    'file' => [
-                        new PropertyMetadata(
-                            name: 'dir',
-                            type: FieldType::TEXT,
-                            description: 'Cache directory',
-                            required: false,
-                        ),
-                        new PropertyMetadata(
-                            name: 'sub',
-                            type: FieldType::INTEGER,
-                            description: 'Number of cache subdirectory levels',
-                            required: false,
-                            default: 0,
-                        ),
-                        ...$this->prefixFields(),
-                    ],
-                    'hashtable' => $this->prefixFields(),
-                    'nosql' => [
-                        new PropertyMetadata(
-                            name: 'driverconfig',
-                            type: FieldType::TEXT,
-                            description: 'NoSQL connection configuration',
-                            required: true,
-                        ),
-                    ],
-                    'sql' => [
-                        new PropertyMetadata(
-                            name: 'driverconfig',
-                            type: FieldType::SWITCH,
-                            description: 'Use the Horde SQL defaults or custom SQL configuration',
-                            required: true,
-                            default: 'default',
-                            options: [
-                                'default' => 'Use Horde defaults',
-                                'custom' => 'Custom configuration',
-                            ],
-                            conditionalFields: new ConditionalFields([
-                                'custom' => [
-                                    new PropertyMetadata(
-                                        name: 'phptype',
-                                        type: FieldType::ENUM,
-                                        description: 'SQL database driver',
-                                        required: true,
-                                        options: $sqlOptions,
-                                        conditionalFields: new ConditionalFields($sqlFields),
-                                    ),
-                                ],
-                            ]),
-                        ),
-                        new PropertyMetadata(
-                            name: 'table',
-                            type: FieldType::TEXT,
-                            description: 'Cache table name',
-                            required: false,
-                            default: 'horde_cache',
-                        ),
-                    ],
-                    'xcache' => $this->prefixFields(),
-                ]),
+            ),
+            new PropertyMetadata(
+                name: 'params',
+                type: FieldType::OBJECT,
+                description: 'Cache backend parameters',
+                objectFields: [
+                new PropertyMetadata(
+                    name: 'dir',
+                    type: FieldType::TEXT,
+                    description: 'Cache directory',
+                ),
+                new PropertyMetadata(
+                    name: 'sub',
+                    type: FieldType::INTEGER,
+                    description: 'Number of cache subdirectory levels',
+                    default: 0,
+                ),
+                new PropertyMetadata(
+                    name: 'prefix',
+                    type: FieldType::TEXT,
+                    description: 'Prefix for cache entries',
+                ),
+                new PropertyMetadata(
+                    name: 'driverconfig',
+                    type: FieldType::TEXT,
+                    description: 'Backend connection configuration',
+                ),
+                new PropertyMetadata(
+                    name: 'table',
+                    type: FieldType::TEXT,
+                    description: 'Cache table name',
+                    default: 'horde_cache',
+                ),
+                ],
             ),
             new PropertyMetadata(
                 name: 'use_memorycache',
@@ -143,21 +107,6 @@ final class CacheDriverMeta
     public function validate(array $config): ValidationResult
     {
         return new ValidationResult($this->validateFields($this->getFields(), $config));
-    }
-
-    /**
-     * @return array<PropertyMetadata>
-     */
-    private function prefixFields(): array
-    {
-        return [
-            new PropertyMetadata(
-                name: 'prefix',
-                type: FieldType::TEXT,
-                description: 'Prefix for cache entries',
-                required: false,
-            ),
-        ];
     }
 
     /**
