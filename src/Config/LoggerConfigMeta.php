@@ -74,18 +74,19 @@ final class LoggerConfigMeta
                                 'stream' => 'PHP stream',
                                 'syslog' => 'Syslog',
                             ],
-                            conditionalFields: new ConditionalFields([
-                                'file' => $this->fileFields(),
-                                'stream' => $this->streamFields(),
-                                'syslog' => [
-                                    new PropertyMetadata(
-                                        name: 'name',
-                                        type: FieldType::PHP_CODE,
-                                        description: 'Syslog facility',
-                                        required: false,
-                                    ),
-                                ],
-                            ]),
+                        ),
+                        new PropertyMetadata(
+                            name: 'name',
+                            type: FieldType::TEXT,
+                            description: 'Log destination',
+                            required: true,
+                            default: '/tmp/horde.log',
+                        ),
+                        new PropertyMetadata(
+                            name: 'params',
+                            type: FieldType::OBJECT,
+                            description: 'Log formatter and handler options',
+                            objectFields: $this->formatFields(),
                         ),
                     ],
                 ]),
@@ -111,36 +112,6 @@ final class LoggerConfigMeta
     /**
      * @return array<PropertyMetadata>
      */
-    private function fileFields(): array
-    {
-        return [
-            new PropertyMetadata(
-                name: 'name',
-                type: FieldType::TEXT,
-                description: 'Log file path',
-                required: true,
-                default: '/tmp/horde.log',
-            ),
-            ...$this->formatFields(),
-        ];
-    }
-
-    /**
-     * @return array<PropertyMetadata>
-     */
-    private function streamFields(): array
-    {
-        return [
-            new PropertyMetadata(
-                name: 'name',
-                type: FieldType::TEXT,
-                description: 'PHP stream URI',
-                required: true,
-            ),
-            ...$this->formatFields(),
-        ];
-    }
-
     /**
      * @return array<PropertyMetadata>
      */
