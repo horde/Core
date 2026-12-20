@@ -6,6 +6,7 @@ namespace Horde\Core\Admin;
 
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\LegacyConfigActivator;
+use Horde\Core\Config\SchemaConfigActivator;
 use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\Driver\SessionHandler\SessionHandlerDriverMeta;
 use Horde\Core\Config\Metadata\PropertyMetadata;
@@ -27,6 +28,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         private readonly DriverRepository $repository,
         private readonly ?ConfigSchema $schema = null,
         private readonly ?LegacyConfigActivator $activator = null,
+        private readonly ?SchemaConfigActivator $schemaActivator = null,
     ) {}
 
     public function hasMethod(string $method, ?ApiCallContext $context = null): bool
@@ -169,7 +171,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if (!is_array($params['config'] ?? null)) {
             throw new InvalidArgumentException("'config' must be an object.");
         }
-        $result = $this->schema->validate($params['config']);
+        $result = $this->schema->validate($this->normalizeValue($params['config']));
         return ['valid' => $result->isValid(), 'errors' => $result->getErrors()];
     }
 
@@ -218,7 +220,11 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if (!is_string($app) || $app === '') {
             throw new InvalidArgumentException("'app' must be a non-empty string.");
         }
-        return $this->activator->activate($app, (bool) ($params['force'] ?? false));
+        $force = (bool) ($params['force'] ?? false);
+        if ($this->schemaActivator?->supports($app)) {
+            return $this->schemaActivator->activate($app, $force);
+        }
+        return $this->activator->activate($app, $force);
     }
 
     /** @param array<string, mixed> $operation */
@@ -257,7 +263,20 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if ($op === 'replace' && (!is_array($cursor) || !array_key_exists($last, $cursor))) {
             throw new InvalidArgumentException("Configuration path does not exist: {$path}");
         }
-        $cursor[$last] = $operation['value'];
+        $cursor[$last] = $this->normalizeValue($operation['value']);
+    }
+
+    private function normalizeValue(mixed $value): mixed
+    {
+        if (is_object($value)) {
+            $value = get_object_vars($value);
+        }
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                $value[$key] = $this->normalizeValue($item);
+            }
+        }
+        return $value;
     }
 
     private function setSessionHandler(array $params): array
