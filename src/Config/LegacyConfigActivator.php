@@ -28,9 +28,22 @@ final class LegacyConfigActivator
             throw new RuntimeException('The Horde registry is unavailable.');
         }
 
+        if (!isset($registry->applications[$app])) {
+            throw new RuntimeException(
+                "Application '{$app}' is not installed or registered. "
+                . "Install the application package and activate it before generating its configuration."
+            );
+        }
+
         $fileroot = $registry->get('fileroot', $app);
         if (!is_string($fileroot) || $fileroot === '') {
-            throw new RuntimeException("Application is not registered: {$app}");
+            throw new RuntimeException("Application '{$app}' has no registered file root.");
+        }
+        if (!is_dir($fileroot)) {
+            throw new RuntimeException(
+                "Application '{$app}' is registered but is not installed in the runtime web tree. "
+                . "Install the application package before activating it."
+            );
         }
         $configDir = $fileroot . '/config';
         $xmlFile = $configDir . '/conf.xml';
