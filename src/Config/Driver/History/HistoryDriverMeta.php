@@ -45,7 +45,7 @@ final class HistoryDriverMeta
                             required: true,
                         ),
                     ],
-                    'sql' => new SqlReferenceMeta($this->driverRepository)->getFields(),
+                    'sql' => (new SqlReferenceMeta($this->driverRepository))->getFields(),
                 ]),
             ),
         ];

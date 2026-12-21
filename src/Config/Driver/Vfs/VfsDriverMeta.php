@@ -96,7 +96,7 @@ final class VfsDriverMeta
     private function sqlFields(): array
     {
         return [
-            ...new SqlReferenceMeta($this->driverRepository)->getFields(),
+            ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
             new PropertyMetadata('table', FieldType::TEXT, 'VFS table name', false, 'horde_vfs'),
             new PropertyMetadata('vfsroot', FieldType::TEXT, 'Filesystem root directory', false),
             new PropertyMetadata('umask', FieldType::INTEGER, 'Filesystem umask', false),

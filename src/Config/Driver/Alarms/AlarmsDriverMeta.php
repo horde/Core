@@ -32,7 +32,7 @@ final class AlarmsDriverMeta
                 ],
                 conditionalFields: new ConditionalFields([
                     'sql' => [
-                        ...new SqlReferenceMeta($this->driverRepository)->getFields(),
+                        ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                         new PropertyMetadata(
                             name: 'table',
                             type: FieldType::TEXT,

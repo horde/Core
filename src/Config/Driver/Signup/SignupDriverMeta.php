@@ -40,7 +40,7 @@ final class SignupDriverMeta
                             options: ['sql' => 'SQL'],
                             conditionalFields: new ConditionalFields([
                                 'sql' => [
-                                    ...new SqlReferenceMeta($this->driverRepository)->getFields(),
+                                    ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                                     new PropertyMetadata('table', FieldType::TEXT, 'Signup table name', false, 'horde_signups'),
                                 ],
                             ])
