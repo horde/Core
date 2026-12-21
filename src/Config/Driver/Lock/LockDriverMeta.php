@@ -48,7 +48,7 @@ final class LockDriverMeta
                         ),
                     ],
                     'sql' => [
-                        ...new SqlReferenceMeta($this->driverRepository)->getFields(),
+                        ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                         new PropertyMetadata(
                             name: 'table',
                             type: FieldType::TEXT,
