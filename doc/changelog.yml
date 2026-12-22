@@ -1,4 +1,62 @@
 ---
+3.5.0:
+  api: 3.5.0
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-22
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    fix: Defaults on object types
+    feat: Support object format for schema field types
+    fix: Harden LegacyConfigActivator
+    fix: Cache Config should resemble the confxml/conf.php shape
+    fix: LoggerConfig should resemble the confxml/conf.php shape
+    feat: Detect an app's config schema class under a canonical name
+    feat(core): use native color inputs in form rendering
+    test: Configuration Schema related unit tests added.
+    feat: OO configuration schema and MCP bits for hordectl's config CLI
+    chore: Adapt composer.json to FRAMEWORK_6_1
+    test: php-cs-fixer and updated attribution lines
+    feat: Support explicitly passing a portal block URL
+    refactor: make Horde_Core_Factory_Db work without the config global
+    refactor: use ConfigLoader/State in Cache factory
+    chore: Update attribution to the project.
+    fix(core): keep ActiveSync search results fresh with short TTL
+    refactor: harden login/logout service URLs against missing config
+    feat: Expose sorting capability of auth driver to framework
+    feat: Support limiting name resolution to a known set of user ids.
+    fix(core): keep Horde_Core_Group_None empty with group caching enabled
+    feat: Checker for GroupFeatures
+    feat: Add a genuine "no groups" capability
+    fix: React to hide connected account feature
+    fix: Make modern GroupService not crash when group driver is "mock"
+    Merge pull request #262 from horde/fix/prototype-customevent-memo
+    fix(core): mirror fire() memo on Prototype CustomEvent bridge
+    Merge pull request #261 from horde/fix/js-native-event-targets
+    fix(js): repair native listener conversions
+    refactor(js): Convert listeners and e.stop to native js
+    security: Add a cookie samesite policy switch
+    feat: Check all apps for Admin resources
+    feat: Support loading MCP tool providers from apps
+    feat: Administrative API resource descriptors
+    fix: Duplicate import
+    refactor: rely on util comparator
+    docs: TODO FW7
+    chore: Mark SessionHandler (lib) as deprecated
+    chore: Update PHP floor to 8.2
+    chore: PHP 8.6 compatibility short-name methods
+    fix: avoid implicit null as array offset
+    Merge pull request #160 from jcdelepine/feat/OidcIntegration
+    Merge branch 'FRAMEWORK_6_1' into feat/OidcIntegration
+    fix(js): Apply the fixes suggested by @ro0tf1sh in https://github.com/horde/Core/pull/258
+    refactor(js): adressbookprefs.js pure js
+    Merge branch 'FRAMEWORK_6_1' into feat/OidcIntegration
+    fix: issue #250 unnecessary session cache for legacy throwaway sessions
+    fix: issue #251 unnecessary collection of the user list
+    feat: OIDC/OAuth2 authentication driver and SLO support
 3.4.0:
   api: 3.4.0
   state:
