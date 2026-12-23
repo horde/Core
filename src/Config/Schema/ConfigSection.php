@@ -46,6 +46,13 @@ final class ConfigSection implements JsonSerializable
             if ($parts === []) {
                 return $field;
             }
+            if ($field->objectFields !== []) {
+                $nested = (new self($this->name, $this->description, $field->objectFields))
+                    ->getFieldPath($parts);
+                if ($nested !== null) {
+                    return $nested;
+                }
+            }
             if ($field->conditionalFields === null) {
                 return null;
             }

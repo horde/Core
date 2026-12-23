@@ -287,7 +287,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             throw new InvalidArgumentException("'params' must be an object.");
         }
 
-        $logical = ['type' => $type] + $driverParams;
+        $logical = ['type' => $type, 'params' => $driverParams];
         $fields = (new SessionHandlerDriverMeta($this->repository))->getFields();
         $errors = (new ConfigSection('sessionhandler', fields: $fields))->validate($logical)->getErrors();
         if ($errors !== []) {

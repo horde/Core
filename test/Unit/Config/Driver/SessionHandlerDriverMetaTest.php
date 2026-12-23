@@ -40,13 +40,15 @@ class SessionHandlerDriverMetaTest extends TestCase
     {
         $result = $this->meta->validate([
             'type' => 'sql',
-            'driverconfig' => 'custom',
-            'phptype' => 'pgsql',
-            'hostspec' => 'db.example.test',
-            'username' => 'horde',
-            'database' => 'horde',
-            'charset' => 'utf8',
-            'table' => 'horde_sessionhandler',
+            'params' => [
+                'driverconfig' => 'custom',
+                'phptype' => 'pgsql',
+                'hostspec' => 'db.example.test',
+                'username' => 'horde',
+                'database' => 'horde',
+                'charset' => 'utf8',
+                'table' => 'horde_sessionhandler',
+            ],
         ]);
 
         $this->assertTrue($result->isValid(), implode('; ', $result->getErrors()));
@@ -56,8 +58,10 @@ class SessionHandlerDriverMetaTest extends TestCase
     {
         $result = $this->meta->validate([
             'type' => 'sql',
-            'driverconfig' => 'custom',
-            'phptype' => 'pgsql',
+            'params' => [
+                'driverconfig' => 'custom',
+                'phptype' => 'pgsql',
+            ],
         ]);
 
         $this->assertFalse($result->isValid());

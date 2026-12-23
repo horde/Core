@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\Signup;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Driver\Sql\SqlReferenceMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
@@ -39,10 +40,10 @@ final class SignupDriverMeta
                             default: 'sql',
                             options: ['sql' => 'SQL'],
                             conditionalFields: new ConditionalFields([
-                                'sql' => [
+                                'sql' => ParamsMeta::wrap([
                                     ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                                     new PropertyMetadata('table', FieldType::TEXT, 'Signup table name', false, 'horde_signups'),
-                                ],
+                                ]),
                             ])
                         ),
                         new PropertyMetadata('email', FieldType::TEXT, 'Signup notification address', false),

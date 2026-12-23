@@ -6,6 +6,7 @@ namespace Horde\Core\Config\Driver\Vfs;
 
 use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\Driver\NoSql\NoSqlDriverMeta;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Driver\Sql\SqlReferenceMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
@@ -41,14 +42,14 @@ final class VfsDriverMeta
                     'ssh2' => 'SSH2',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'file' => $this->fileFields(),
-                    'ftp' => $this->ftpFields(),
-                    'smb' => $this->smbFields(),
-                    'nosql' => (new NoSqlDriverMeta($this->driverRepository))->getFields(),
-                    'sql' => $this->sqlFields(),
-                    'sqlfile' => $this->sqlFields(),
-                    'musql' => $this->sqlFields(),
-                    'ssh2' => $this->sshFields(),
+                    'file' => ParamsMeta::wrap($this->fileFields()),
+                    'ftp' => ParamsMeta::wrap($this->ftpFields()),
+                    'smb' => ParamsMeta::wrap($this->smbFields()),
+                    'nosql' => ParamsMeta::wrap((new NoSqlDriverMeta($this->driverRepository))->getFields()),
+                    'sql' => ParamsMeta::wrap($this->sqlFields()),
+                    'sqlfile' => ParamsMeta::wrap($this->sqlFields()),
+                    'musql' => ParamsMeta::wrap($this->sqlFields()),
+                    'ssh2' => ParamsMeta::wrap($this->sshFields()),
                 ]),
             ),
         ];

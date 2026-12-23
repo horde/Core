@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\HashTable;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
 use Horde\Core\Config\Metadata\PropertyMetadata;
@@ -32,7 +33,7 @@ final class HashTableDriverMeta
 
         foreach ($drivers as $name => $driver) {
             $options[$name] = $driver->getDescription();
-            $fields[$name] = $driver->getFields();
+            $fields[$name] = ParamsMeta::wrap($driver->getFields());
         }
 
         return [

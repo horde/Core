@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\Alarms;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Driver\Sql\SqlReferenceMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
@@ -31,7 +32,7 @@ final class AlarmsDriverMeta
                     'sql' => 'SQL',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'sql' => [
+                    'sql' => ParamsMeta::wrap([
                         ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                         new PropertyMetadata(
                             name: 'table',
@@ -47,7 +48,7 @@ final class AlarmsDriverMeta
                             required: false,
                             default: 300,
                         ),
-                    ],
+                    ]),
                 ]),
             ),
         ];
@@ -56,7 +57,8 @@ final class AlarmsDriverMeta
     public function validate(array $config): ValidationResult
     {
         $errors = $this->validateFields($this->getFields(), $config);
-        if (isset($config['ttl']) && is_numeric($config['ttl']) && (int) $config['ttl'] < 1) {
+        $ttl = is_array($config[ParamsMeta::NAME] ?? null) ? ($config[ParamsMeta::NAME]['ttl'] ?? null) : null;
+        if (is_numeric($ttl) && (int) $ttl < 1) {
             $errors[] = 'Alarm TTL must be at least 1 second';
         }
         return new ValidationResult($errors);

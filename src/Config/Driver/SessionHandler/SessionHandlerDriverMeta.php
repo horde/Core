@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\SessionHandler;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
 use Horde\Core\Config\Metadata\PropertyMetadata;
@@ -50,8 +51,8 @@ final class SessionHandlerDriverMeta
                     'sql' => 'SQL database',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'external' => $this->externalFields(),
-                    'file' => [
+                    'external' => ParamsMeta::wrap($this->externalFields()),
+                    'file' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'path',
                             type: FieldType::TEXT,
@@ -59,8 +60,8 @@ final class SessionHandlerDriverMeta
                             required: true,
                             default: '/tmp/',
                         ),
-                    ],
-                    'hashtable' => [
+                    ]),
+                    'hashtable' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'track',
                             type: FieldType::BOOLEAN,
@@ -68,16 +69,16 @@ final class SessionHandlerDriverMeta
                             required: false,
                             default: false,
                         ),
-                    ],
-                    'nosql' => [
+                    ]),
+                    'nosql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::TEXT,
                             description: 'NoSQL connection configuration',
                             required: true,
                         ),
-                    ],
-                    'sql' => [
+                    ]),
+                    'sql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::SWITCH,
@@ -108,7 +109,7 @@ final class SessionHandlerDriverMeta
                             required: false,
                             default: 'horde_sessionhandler',
                         ),
-                    ],
+                    ]),
                 ]),
             ),
             new PropertyMetadata(
