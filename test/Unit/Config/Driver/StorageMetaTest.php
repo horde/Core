@@ -27,12 +27,14 @@ class StorageMetaTest extends TestCase
         $meta = new TokenDriverMeta($this->repository);
         $result = $meta->validate([
             'driver' => 'sql',
-            'driverconfig' => 'custom',
-            'phptype' => 'pgsql',
-            'hostspec' => 'db.example.test',
-            'username' => 'horde',
-            'database' => 'horde',
-            'charset' => 'utf8',
+            'params' => [
+                'driverconfig' => 'custom',
+                'phptype' => 'pgsql',
+                'hostspec' => 'db.example.test',
+                'username' => 'horde',
+                'database' => 'horde',
+                'charset' => 'utf8',
+            ],
         ]);
 
         $this->assertTrue($result->isValid(), implode('; ', $result->getErrors()));
@@ -42,7 +44,7 @@ class StorageMetaTest extends TestCase
     {
         $result = (new LockDriverMeta($this->repository))->validate([
             'driver' => 'sql',
-            'driverconfig' => 'default',
+            'params' => ['driverconfig' => 'default'],
         ]);
 
         $this->assertTrue($result->isValid(), implode('; ', $result->getErrors()));
@@ -61,8 +63,7 @@ class StorageMetaTest extends TestCase
     {
         $result = (new AlarmsDriverMeta($this->repository))->validate([
             'driver' => 'sql',
-            'driverconfig' => 'default',
-            'ttl' => 0,
+            'params' => ['driverconfig' => 'default', 'ttl' => 0],
         ]);
 
         $this->assertFalse($result->isValid());

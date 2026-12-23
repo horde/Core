@@ -63,8 +63,14 @@ class PropertyMetadata implements JsonSerializable
             return new ValidationResult($errors);
         }
 
+        // A missing object is validated like an empty one, so that required
+        // fields inside it are still reported.
+        if ($this->type === FieldType::OBJECT && $value === null) {
+            $value = [];
+        }
+
         // Skip further validation if value is null and not required
-        if ($value === null || $value === '') {
+        if ($value === null || ($value === '' && $this->type !== FieldType::OBJECT)) {
             return new ValidationResult([]);
         }
 
@@ -111,23 +117,32 @@ class PropertyMetadata implements JsonSerializable
             $errors[] = "Property '{$this->name}' must be an object";
             return;
         }
-        foreach ($this->objectFields as $field) {
-            $errors = array_merge($errors, $field->validate($value[$field->name] ?? null)->getErrors());
-            if ($field->conditionalFields === null) {
+        $errors = array_merge($errors, self::validateObjectFields($this->objectFields, $value));
+    }
+
+    /**
+     * Validate fields of an object, following conditional fields to any depth.
+     *
+     * @param array<PropertyMetadata> $fields
+     * @param array<mixed> $values
+     * @return array<string>
+     */
+    private static function validateObjectFields(array $fields, array $values): array
+    {
+        $errors = [];
+        foreach ($fields as $field) {
+            $value = array_key_exists($field->name, $values) ? $values[$field->name] : $field->default;
+            $errors = array_merge($errors, $field->validate($value)->getErrors());
+            if ($field->conditionalFields === null || $value === null || is_array($value)) {
                 continue;
             }
-            $selected = $value[$field->name] ?? $field->default;
-            if ($selected === null) {
-                continue;
-            }
-            $case = is_bool($selected) ? ($selected ? 'true' : 'false') : (string) $selected;
-            foreach ($field->conditionalFields->getFieldsForCase($case) as $conditional) {
-                $errors = array_merge(
-                    $errors,
-                    $conditional->validate($value[$conditional->name] ?? null)->getErrors(),
-                );
-            }
+            $case = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
+            $errors = array_merge(
+                $errors,
+                self::validateObjectFields($field->conditionalFields->getFieldsForCase($case), $values),
+            );
         }
+        return $errors;
     }
 
     /**
@@ -161,7 +176,11 @@ class PropertyMetadata implements JsonSerializable
      */
     private function validateEnum(mixed $value, array &$errors): void
     {
-        if (!isset($this->options[$value])) {
+        // conf.xml writes the enum values "true" and "false" as booleans.
+        if (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        }
+        if ((!is_string($value) && !is_int($value)) || !isset($this->options[$value])) {
             $errors[] = "Property '{$this->name}' must be one of: " . implode(', ', array_keys($this->options));
         }
     }

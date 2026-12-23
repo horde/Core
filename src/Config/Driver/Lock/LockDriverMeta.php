@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\Lock;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Driver\Sql\SqlReferenceMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
@@ -39,15 +40,15 @@ final class LockDriverMeta
                     'sql' => 'SQL',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'nosql' => [
+                    'nosql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::TEXT,
                             description: 'NoSQL connection configuration',
                             required: true,
                         ),
-                    ],
-                    'sql' => [
+                    ]),
+                    'sql' => ParamsMeta::wrap([
                         ...(new SqlReferenceMeta($this->driverRepository))->getFields(),
                         new PropertyMetadata(
                             name: 'table',
@@ -56,7 +57,7 @@ final class LockDriverMeta
                             required: false,
                             default: 'horde_locks',
                         ),
-                    ],
+                    ]),
                 ]),
             ),
         ];

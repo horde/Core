@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\History;
 
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Driver\Sql\SqlReferenceMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
@@ -37,15 +38,15 @@ final class HistoryDriverMeta
                     'sql' => 'SQL',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'nosql' => [
+                    'nosql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::TEXT,
                             description: 'NoSQL connection configuration',
                             required: true,
                         ),
-                    ],
-                    'sql' => (new SqlReferenceMeta($this->driverRepository))->getFields(),
+                    ]),
+                    'sql' => ParamsMeta::wrap((new SqlReferenceMeta($this->driverRepository))->getFields()),
                 ]),
             ),
         ];

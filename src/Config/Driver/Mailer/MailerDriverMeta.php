@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Mailer;
 
+use Horde\Core\Config\Driver\ParamsMeta;
 use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\FieldType;
 use Horde\Core\Config\Metadata\PropertyMetadata;
@@ -27,12 +28,12 @@ final class MailerDriverMeta
                 default: 'null',
                 options: ['null' => 'Disabled', 'sendmail' => 'Sendmail', 'smtp' => 'SMTP'],
                 conditionalFields: new ConditionalFields([
-                    'sendmail' => [
+                    'sendmail' => ParamsMeta::wrap([
                         new PropertyMetadata('sendmail_path', FieldType::TEXT, 'Sendmail path', false, '/usr/lib/sendmail'),
                         new PropertyMetadata('sendmail_args', FieldType::TEXT, 'Sendmail arguments', false, '-oi'),
                         new PropertyMetadata('sendmail_eol', FieldType::TEXT, 'Sendmail line ending', false),
-                    ],
-                    'smtp' => [
+                    ]),
+                    'smtp' => ParamsMeta::wrap([
                         new PropertyMetadata('host', FieldType::TEXT, 'SMTP server', false, 'localhost'),
                         new PropertyMetadata('port', FieldType::INTEGER, 'SMTP port', false, 25),
                         new PropertyMetadata(
@@ -41,7 +42,15 @@ final class MailerDriverMeta
                             description: 'SMTP encryption',
                             required: false,
                             default: 'tls',
-                            options: ['none' => 'None', 'ssl' => 'SSL', 'tls' => 'TLS', 'true' => 'Opportunistic TLS']
+                            options: [
+                                'none' => 'None',
+                                'ssl' => 'SSL',
+                                'sslv2' => 'SSL version 2',
+                                'sslv3' => 'SSL version 3',
+                                'tls' => 'TLS',
+                                'tlsv1' => 'TLS version 1.x, direct connection',
+                                'true' => 'Opportunistic TLS',
+                            ],
                         ),
                         new PropertyMetadata('localhost', FieldType::TEXT, 'Local hostname', false, 'localhost'),
                         new PropertyMetadata(
@@ -61,7 +70,7 @@ final class MailerDriverMeta
                             ])
                         ),
                         new PropertyMetadata('lmtp', FieldType::BOOLEAN, 'Use LMTP', false, false),
-                    ],
+                    ]),
                 ]),
             ),
         ];
