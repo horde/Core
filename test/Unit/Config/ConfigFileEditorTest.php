@@ -6,8 +6,11 @@ namespace Horde\Core\Test\Unit\Config;
 
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\ConfigLoader;
+use Horde\PhpConfigFile\LiteralCode;
+use ParseError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversClass(ConfigFileEditor::class)]
 class ConfigFileEditorTest extends TestCase
@@ -67,5 +70,57 @@ PHP);
         $this->assertStringContainsString("\$conf['log_facility'] = LOG_USER;", $content);
         $this->assertStringContainsString("\$conf['umask'] = 077;", $content);
         $this->assertStringContainsString("\$conf['safe_ips'][0] = '127.0.0.1';", $content);
+    }
+
+    public function testFailedVerificationRestoresThePreviousFile(): void
+    {
+        $before = file_get_contents($this->configFile);
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+
+        try {
+            $editor->update(
+                static function (array $conf): array {
+                    // A new expression has no known value to verify against
+                    $conf['unverifiable'] = new LiteralCode('1 + 1');
+                    return $conf;
+                }
+            );
+            $this->fail('update() should have thrown.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('verification failed', $e->getMessage());
+            $this->assertStringContainsString('previous file was restored', $e->getMessage());
+        }
+
+        $this->assertSame($before, file_get_contents($this->configFile));
+        $this->assertCount(1, glob($this->configFile . '.backup.*') ?: []);
+    }
+
+    public function testUnparseableResultRestoresThePreviousFile(): void
+    {
+        $before = file_get_contents($this->configFile);
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+
+        try {
+            $editor->update(
+                static function (array $conf): array {
+                    $conf['debug_level'] = new LiteralCode('E_ALL &');
+                    return $conf;
+                }
+            );
+            $this->fail('update() should have thrown.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('previous file was restored', $e->getMessage());
+            $this->assertInstanceOf(ParseError::class, $e->getPrevious());
+        }
+
+        $this->assertSame($before, file_get_contents($this->configFile));
     }
 }
