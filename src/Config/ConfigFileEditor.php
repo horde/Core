@@ -9,6 +9,7 @@ use Horde\PhpConfigFile\LiteralCode;
 use Horde\PhpConfigFile\ReadMode;
 use Horde\PhpConfigFile\Formatter\ClassicHordeFormatter;
 use RuntimeException;
+use Throwable;
 /**
  * Modern OO implementation of the ConfigFile editor.
  * Base on Horde\Core\ConfigLoader and Horde\PhpConfigFile library
@@ -61,11 +62,28 @@ final class ConfigFileEditor
                 throw new RuntimeException("Unable to create configuration backup: {$backup}");
             }
 
-            $file->writeConfigFile(['conf' => $updated], new ClassicHordeFormatter());
-            $verified = $this->read($app);
-            if ($this->normalizeForComparison($verified)
-                !== $this->normalizeForComparison($this->withoutLiteralCode($updated, $effective))) {
-                throw new RuntimeException('Configuration write verification failed.');
+            try {
+                $file->writeConfigFile(['conf' => $updated], new ClassicHordeFormatter());
+                $verified = $this->read($app);
+                if ($this->normalizeForComparison($verified)
+                    !== $this->normalizeForComparison($this->withoutLiteralCode($updated, $effective))) {
+                    throw new RuntimeException('Configuration write verification failed.');
+                }
+            } catch (Throwable $e) {
+                // Do not leave a file in place that failed verification or threw while being read back.
+                if (!copy($backup, $path)) {
+                    throw new RuntimeException(
+                        "Configuration write failed and the previous file could not be restored from {$backup}: "
+                        . $e->getMessage(),
+                        0,
+                        $e
+                    );
+                }
+                throw new RuntimeException(
+                    'Configuration write failed, the previous file was restored: ' . $e->getMessage(),
+                    0,
+                    $e
+                );
             }
 
             return $updated;
