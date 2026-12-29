@@ -13,6 +13,7 @@ interface ServiceAuthorization
     public function userId(): string;
     public function providerId(): string;
     public function purpose(): ServicePurpose;
+    public function serviceAccountKey(): ?ServiceAccountKey;
     public function grant(): TokenGrant;
 
     /**

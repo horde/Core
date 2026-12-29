@@ -16,6 +16,7 @@ class NullServiceAuthorizationService implements ServiceAuthorizationService
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ServiceAuthorization {
         throw new ServiceNotAuthorizedException(
             $userId,
@@ -31,6 +32,7 @@ class NullServiceAuthorizationService implements ServiceAuthorizationService
         ServicePurpose $purpose,
         string $returnUrl,
         ?string $requestingApp = null,
+        ?ServiceAccountKey $accountKey = null,
     ): ?UriInterface {
         return null;
     }
@@ -44,11 +46,13 @@ class NullServiceAuthorizationService implements ServiceAuthorizationService
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): void {}
 
     public function revokeAll(
         string $userId,
         string $providerId,
         bool $revokeAtProvider = false,
+        ?ServiceAccountKey $accountKey = null,
     ): void {}
 }

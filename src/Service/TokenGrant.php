@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Horde\Core\Service;
 
+use Horde\OAuth\Client\ScopeSet;
+use Horde\OAuth\Client\TokenSet;
+
 interface TokenGrant
 {
     /** Stable UUID assigned at creation; used as FK by ServiceAuthorization. */
@@ -11,6 +14,7 @@ interface TokenGrant
 
     public function userId(): string;
     public function providerId(): string;
+    public function serviceAccountKey(): ?ServiceAccountKey;
 
     /** The set of OAuth scopes that were granted by the provider. */
     public function grantedScopes(): ScopeSet;

@@ -21,7 +21,8 @@ interface CredentialStore
     public function find(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ?PasswordCredential;
 
     /**
@@ -33,12 +34,14 @@ interface CredentialStore
 
     /**
      * Find all credentials for a user+provider.
+     * When no account key is supplied, all accounts are returned.
      *
      * @return PasswordCredential[]
      */
     public function findAllForProvider(
         string $userId,
-        string $providerId
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
     ): array;
 
     /**
@@ -50,7 +53,8 @@ interface CredentialStore
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
-        array|string $credential
+        array|string $credential,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential;
 
     /**
@@ -65,5 +69,13 @@ interface CredentialStore
 
     public function delete(string $credentialId): void;
 
-    public function deleteAll(string $userId, string $providerId): void;
+    /**
+     * Delete credentials for a user+provider.
+     * When no account key is supplied, all accounts are deleted.
+     */
+    public function deleteAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void;
 }

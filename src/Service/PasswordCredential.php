@@ -19,6 +19,7 @@ interface PasswordCredential
     public function userId(): string;
     public function providerId(): string;
     public function purpose(): ServicePurpose;
+    public function serviceAccountKey(): ?ServiceAccountKey;
 
     /**
      * Returns credential as structured array.

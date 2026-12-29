@@ -20,7 +20,8 @@ final class NullCredentialStore implements CredentialStore
     public function find(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ?PasswordCredential {
         return null;
     }
@@ -32,7 +33,8 @@ final class NullCredentialStore implements CredentialStore
 
     public function findAllForProvider(
         string $userId,
-        string $providerId
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
     ): array {
         return [];
     }
@@ -41,7 +43,8 @@ final class NullCredentialStore implements CredentialStore
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
-        array|string $credential
+        array|string $credential,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential {
         throw new RuntimeException('Password credential storage not available');
     }
@@ -58,7 +61,11 @@ final class NullCredentialStore implements CredentialStore
         // No-op
     }
 
-    public function deleteAll(string $userId, string $providerId): void
+    public function deleteAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void
     {
         // No-op
     }

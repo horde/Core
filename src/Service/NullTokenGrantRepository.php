@@ -7,7 +7,11 @@ namespace Horde\Core\Service;
 /** Null TokenGrantRepository - safe default when service authorization is not configured. */
 class NullTokenGrantRepository implements TokenGrantRepository
 {
-    public function findShared(string $userId, string $providerId): ?TokenGrant
+    public function findShared(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): ?TokenGrant
     {
         return null;
     }
@@ -17,7 +21,11 @@ class NullTokenGrantRepository implements TokenGrantRepository
         return null;
     }
 
-    public function findAll(string $userId, string $providerId): array
+    public function findAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): array
     {
         return [];
     }

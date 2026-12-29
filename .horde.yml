@@ -78,6 +78,7 @@ dependencies:
       horde/notification: ^3
       horde/pack: ^2
       horde/perms: ^3.1
+      horde/phpconfigfile: ^1
       horde/prefs: ^3
       horde/rpc: ^3
       horde/secret: ^3

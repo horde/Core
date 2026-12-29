@@ -23,7 +23,8 @@ interface PasswordServiceAuthorizationService
     public function get(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential;
 
     /**
@@ -32,7 +33,8 @@ interface PasswordServiceAuthorizationService
     public function initiate(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ProvisioningResult;
 
     /**
@@ -44,7 +46,8 @@ interface PasswordServiceAuthorizationService
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
-        array|string $credential
+        array|string $credential,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential;
 
     /**
@@ -63,11 +66,16 @@ interface PasswordServiceAuthorizationService
     public function revoke(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): void;
 
     /**
      * Delete all credentials for provider.
      */
-    public function revokeAll(string $userId, string $providerId): void;
+    public function revokeAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void;
 }

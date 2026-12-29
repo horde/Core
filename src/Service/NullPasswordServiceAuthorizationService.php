@@ -20,7 +20,8 @@ final class NullPasswordServiceAuthorizationService implements PasswordServiceAu
     public function get(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential {
         throw new PasswordCredentialNotFoundException($userId, $providerId, $purpose);
     }
@@ -28,7 +29,8 @@ final class NullPasswordServiceAuthorizationService implements PasswordServiceAu
     public function initiate(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ProvisioningResult {
         return new ProvisioningResult(ProvisioningAction::Unavailable);
     }
@@ -37,7 +39,8 @@ final class NullPasswordServiceAuthorizationService implements PasswordServiceAu
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
-        array|string $credential
+        array|string $credential,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential {
         throw new RuntimeException('Password credential service not available');
     }
@@ -52,12 +55,17 @@ final class NullPasswordServiceAuthorizationService implements PasswordServiceAu
     public function revoke(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): void {
         // No-op
     }
 
-    public function revokeAll(string $userId, string $providerId): void
+    public function revokeAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void
     {
         // No-op
     }

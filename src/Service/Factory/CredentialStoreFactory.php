@@ -74,8 +74,6 @@ class CredentialStoreFactory
             $factory = $injector->get($factoryClass);
             $store = $factory->create($injector);
         } catch (Throwable $e) {
-            print_r($e);
-            exit;
             $this->logger($injector)->warning(sprintf(
                 'Config Issue: Password credential store factory "%s" failed to produce a '
                 . 'store (%s). Falling back to NullCredentialStore.',

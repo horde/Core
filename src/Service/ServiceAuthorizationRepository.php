@@ -10,10 +10,15 @@ interface ServiceAuthorizationRepository
         string         $userId,
         string         $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ?ServiceAuthorization;
 
-    /** All authorizations for a (userId, providerId) pair. */
-    public function findAll(string $userId, string $providerId): array;
+    /** All authorizations for a (userId, providerId) pair either qualified to a service account key or across accounts when unqualified. */
+    public function findAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): array;
 
     /** All authorizations for a user across all providers. */
     public function findAllForUser(string $userId): array;
@@ -22,6 +27,10 @@ interface ServiceAuthorizationRepository
 
     public function delete(ServiceAuthorization $authorization): void;
 
-    /** Remove all authorizations for a (userId, providerId) pair. */
-    public function deleteAll(string $userId, string $providerId): void;
+    /** Remove all authorizations for a pair either for a specific service account key or across accounts when unqualified. */
+    public function deleteAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void;
 }

@@ -87,6 +87,7 @@
         "horde/url": "^3 || dev-FRAMEWORK_6_1",
         "horde/util": "^3 || dev-FRAMEWORK_6_1",
         "horde/oauth": "^4 || dev-FRAMEWORK_6_1",
+        "horde/phpconfigfile": "^1 || ^0 || dev-FRAMEWORK_6_1",
         "horde/view": "^3 || dev-FRAMEWORK_6_1",
         "php81_bc/strftime": "^0.7",
         "psr/simple-cache-implementation": "^3",

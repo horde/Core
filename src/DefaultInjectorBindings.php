@@ -83,6 +83,10 @@ use Horde\Core\Factory\OAuthScopeClaimsMappingFactory;
 use Horde\Core\Factory\OAuthIdTokenBuilderFactory;
 use Horde\Core\Factory\OAuthConsentMiddlewareFactory;
 use Horde\Core\Factory\OAuthFlowStoreFactory;
+use Horde\Core\Factory\ServiceAuthorizationRepositoryFactory;
+use Horde\Core\Factory\ServiceTypeRegistryFactory;
+use Horde\Core\Factory\ServiceAuthorizationServiceFactory;
+use Horde\Core\Factory\TokenGrantRepositoryFactory;
 use Horde\Core\Factory\PermissionServiceFactory;
 use Horde\Core\Factory\PrefsConfigLoaderFactory;
 use Horde\Core\Factory\PrefsServiceFactory;
@@ -120,7 +124,11 @@ use Horde\Core\Service\PasswordServiceAuthorizationService;
 use Horde\Core\Service\PermissionService;
 use Horde\Core\Service\PrefsService;
 use Horde\Core\Service\PreLogoutHandlerInterface;
+use Horde\Core\Service\ServiceAuthorizationRepository;
+use Horde\Core\Service\ServiceTypeRegistry;
+use Horde\Core\Service\ServiceAuthorizationService;
 use Horde\Core\Service\ServiceCredentialManager;
+use Horde\Core\Service\TokenGrantRepository;
 use Horde\Core\Service\VersionCheck\VersionService;
 use Horde\Core\Uri\RegistryRouteMapperProvider;
 use Horde\Core\Uri\RouteMapperProvider;
@@ -245,6 +253,10 @@ class DefaultInjectorBindings implements InjectorBindings
             DbAdapter::class => DbAdapterFactory::class,
             OAuthProviderConfigRepository::class => OAuthProviderConfigRepositoryFactory::class,
             OAuthFlowStore::class => OAuthFlowStoreFactory::class,
+            ServiceAuthorizationRepository::class => ServiceAuthorizationRepositoryFactory::class,
+            ServiceTypeRegistry::class => ServiceTypeRegistryFactory::class,
+            ServiceAuthorizationService::class => ServiceAuthorizationServiceFactory::class,
+            TokenGrantRepository::class => TokenGrantRepositoryFactory::class,
             OAuthTokenService::class => BaseOAuthTokenServiceFactory::class,
             OAuthTokenRepository::class => BaseOAuthTokenRepositoryFactory::class,
             OAuthHttpClientService::class => BaseOAuthHttpClientServiceFactory::class,

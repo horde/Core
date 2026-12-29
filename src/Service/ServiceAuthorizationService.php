@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Horde\Core\Service;
 
+use Horde\OAuth\Client\OAuthFlowData;
 use Psr\Http\Message\UriInterface;
 
 interface ServiceAuthorizationService
@@ -20,6 +21,7 @@ interface ServiceAuthorizationService
         string         $userId,
         string         $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ServiceAuthorization;
 
     /**
@@ -40,6 +42,7 @@ interface ServiceAuthorizationService
         ServicePurpose $purpose,
         string         $returnUrl,
         ?string        $requestingApp = null,
+        ?ServiceAccountKey $accountKey = null,
     ): ?UriInterface;
 
     /**
@@ -58,6 +61,7 @@ interface ServiceAuthorizationService
         string         $userId,
         string         $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): void;
 
     /**
@@ -71,5 +75,6 @@ interface ServiceAuthorizationService
         string $userId,
         string $providerId,
         bool   $revokeAtProvider = false,
+        ?ServiceAccountKey $accountKey = null,
     ): void;
 }

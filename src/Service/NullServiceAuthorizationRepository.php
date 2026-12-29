@@ -11,11 +11,16 @@ class NullServiceAuthorizationRepository implements ServiceAuthorizationReposito
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ?ServiceAuthorization {
         return null;
     }
 
-    public function findAll(string $userId, string $providerId): array
+    public function findAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): array
     {
         return [];
     }
@@ -29,5 +34,9 @@ class NullServiceAuthorizationRepository implements ServiceAuthorizationReposito
 
     public function delete(ServiceAuthorization $authorization): void {}
 
-    public function deleteAll(string $userId, string $providerId): void {}
+    public function deleteAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void {}
 }
