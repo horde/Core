@@ -16,12 +16,14 @@ declare(strict_types=1);
 
 namespace Horde\Core\Uri;
 
+use Horde\Core\Assets\HmacUrlSigner;
 use Horde\Core\Config\State;
 use Horde\Core\Config\RegistryState;
 use Horde\Http\Uri;
 use Horde\Url\Psr7Bridge;
 use Horde\Url\Url;
 use InvalidArgumentException;
+use LogicException;
 use Psr\Http\Message\ServerRequestInterface;
 
 class UriBuilder extends Uri implements UriBuilderInterface
@@ -191,9 +193,46 @@ class UriBuilder extends Uri implements UriBuilderInterface
         return $this->withPath($newPath);
     }
 
+    public function withHmac(?int $now = null): static
+    {
+        if ($this->configState === null) {
+            throw new LogicException('HMAC signing requires configuration state');
+        }
+        $secret = $this->configState->get('secret_key');
+        if ($secret === null || $secret === '') {
+            return clone $this;
+        }
+        $signer = new HmacUrlSigner(
+            $secret,
+            (int) $this->configState->get('urls.hmac_lifetime', 30),
+        );
+        return $this->withQuery((new Uri($signer->signUrl($this, $now)))->getQuery());
+    }
+
     public function toHordeUrl(): Url
     {
-        return Psr7Bridge::fromPsr7($this);
+        $url = Psr7Bridge::fromPsr7($this);
+        if (!preg_match('/(?:^|&)_t=(-?\d+)&_h=[A-Za-z0-9_-]+$/D', $this->getQuery(), $signature)) {
+            return $url;
+        }
+        $url->setRaw(true);
+        if ($url->toString(raw: true) === (string) $this) {
+            return $url;
+        }
+        $secret = $this->configState?->get('secret_key');
+        if ($secret === null || $secret === '') {
+            throw new LogicException('Re-signing a converted URI requires a configured secret');
+        }
+        $signer = new HmacUrlSigner(
+            $secret,
+            (int) $this->configState->get('urls.hmac_lifetime', 30),
+        );
+        $timestamp = (int) $signature[1];
+        // Authenticate at issuance time without renewing an expired link.
+        if ($signer->verifySignedUrl($this, $timestamp) === false) {
+            throw new LogicException('Cannot re-sign a converted URI with an invalid signature');
+        }
+        return new Url($signer->signUrl($url, $timestamp), true);
     }
 
     private function requireApp(string $app): array

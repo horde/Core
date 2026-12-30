@@ -18,23 +18,27 @@ namespace Horde\Core\Assets;
 
 use Horde\Core\Factory\UrlSignerFactory;
 use Horde\Injector\Attribute\Factory;
+use Horde\Url\Url;
+use Psr\Http\Message\UriInterface;
 
 #[Factory(factory: UrlSignerFactory::class, method: 'create')]
 interface UrlSigner
 {
     /**
-     * Sign a URL string by appending _t (timestamp) and _h (HMAC) params.
+     * Replace _t/_h parameters with a timestamp and HMAC.
+     * Fragments are preserved but are not authenticated.
      */
-    public function signUrl(string $url, ?int $now = null): string;
+    public function signUrl(string|UriInterface|Url $url, ?int $now = null): string;
 
     /**
      * Verify a signed URL. Returns the original URL (without signature
      * params) on success, or false if verification fails.
+     * A supplied fragment is preserved but is not authenticated.
      */
-    public function verifySignedUrl(string $data, ?int $now = null): string|false;
+    public function verifySignedUrl(string|UriInterface|Url $data, ?int $now = null): string|false;
 
     /**
-     * Sign a query string by appending _t and _h params.
+     * Sign a query string by appending or replacing _t and _h params.
      */
     public function signQueryString(string $queryString, ?int $now = null): string;
 

@@ -16,16 +16,19 @@ declare(strict_types=1);
 
 namespace Horde\Core\Assets;
 
+use Horde\Url\Url;
+use Psr\Http\Message\UriInterface;
+
 class NullUrlSigner implements UrlSigner
 {
-    public function signUrl(string $url, ?int $now = null): string
+    public function signUrl(string|UriInterface|Url $url, ?int $now = null): string
     {
-        return $url;
+        return $url instanceof Url ? $url->toString(raw: true) : (string) $url;
     }
 
-    public function verifySignedUrl(string $data, ?int $now = null): string|false
+    public function verifySignedUrl(string|UriInterface|Url $data, ?int $now = null): string|false
     {
-        return $data;
+        return $data instanceof Url ? $data->toString(raw: true) : (string) $data;
     }
 
     public function signQueryString(string $queryString, ?int $now = null): string
