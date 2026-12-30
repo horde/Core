@@ -411,13 +411,14 @@ and `Horde::checkRequestToken()`.
 
 ### New pattern: UrlSigner
 
-`Horde\Core\Assets\UrlSigner` is an interface with two implementations:
+The static `Horde::signUrl()` and `Horde\Core\Horde::signUrl()` compatibility
+APIs use the injector's `UrlSigner` internally when available.
 
-- **`HmacUrlSigner`** Signing turned on: appends `_t` (timestamp) and `_h`
-  (HMAC-SHA1) query parameters
-- **`NullUrlSigner`** Signing turned off in config: pass-through, no signing
+Without a globalized injector they fall back to depending on global $conf.
 
-**Signing a URL:**
+Callers should migrate either to the Uri Builder or use the UrlSigner directly if they already have a complete URL string or object.
+
+#### Signing a pre-existing URL
 
 ```php
 use Horde\Core\Assets\UrlSigner;
@@ -437,6 +438,29 @@ class MyController implements RequestHandlerInterface
     }
 }
 ```
+
+#### Signing while building an URL
+
+```php
+$signedUri = $uriBuilder
+    ->withAppWebroot('nag')
+    ->withPart('task/delete')
+    ->withQueryParams(['id' => 42])
+    ->withHmac();
+```
+
+`withHmac()` returns a new builder and uses its internal configuration state.
+The builder factory doesn't depend on the global $conf.
+
+**Sign last**: Changing the path, authority or query invalidates the signature.
+
+`toHordeUrl()` automatically re-signs if conversion normalizes the raw URL.
+
+For security reasons it authenticates the source
+signature and preserves the original timestamp.
+
+Re-signing throws `LogicException` if the secret is unavailable or the source
+signature is invalid. Byte identical signed conversions need no secret.
 
 **Verifying a signed URL:**
 
