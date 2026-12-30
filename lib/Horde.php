@@ -141,42 +141,17 @@ class Horde
      */
     public static function signUrl($url, $now = null)
     {
-        global $conf;
-
-        if (!isset($conf['secret_key'])) {
+        if (!$url && !is_string($url)) {
             return $url;
         }
 
-        if (is_null($now)) {
-            $now = time();
+        if ($url instanceof Horde_Url || $url instanceof Horde\Url\Url) {
+            return Horde\Core\Horde::signUrl($url, $now);
         }
 
-        if ($url instanceof Horde_Url) {
-            $url->setRaw(true)->add(['_t' => $now, '_h' => '']);
-            $url->add(
-                '_h',
-                Horde_Url::uriB64Encode(
-                    hash_hmac('sha1', $url . '=', $conf['secret_key'], true)
-                )
-            );
-            return $url;
-        }
-
-        if (!$url) {
-            return $url;
-        }
-
-        if (strpos($url, '?')) {
-            $url .= '&';
-        } else {
-            $url .= '?';
-        }
-        $url .= '_t=' . $now . '&_h=';
-        $url .= Horde_Url::uriB64Encode(
-            hash_hmac('sha1', $url, $conf['secret_key'], true)
-        );
-
-        return $url;
+        $raw = (string) $url;
+        $signed = Horde\Core\Horde::signUrl($raw, $now);
+        return $signed === $raw ? $url : $signed;
     }
 
     /**

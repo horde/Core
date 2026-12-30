@@ -371,49 +371,24 @@ class Horde
     /**
      * Adds a signature + timestamp to a URL and returns the signed URL.
      *
-     * @param string|Url $url  The URL to sign.
+     * @param string|Url|\Horde_Url $url  The URL to sign.
      * @param int|null $now          The timestamp at which to sign.
      *
-     * @return string|Url  The signed URL.
+     * @return string|Url|\Horde_Url  The signed URL.
      */
-    public static function signUrl(string|Url $url, ?int $now = null): string|Url
+    public static function signUrl(string|Url|\Horde_Url $url, ?int $now = null): string|Url|\Horde_Url
     {
-        global $conf;
-
-        if (!isset($conf['secret_key'])) {
+        $signer = self::urlSigner();
+        if ($signer === null) {
             return $url;
         }
 
-        if ($now === null) {
-            $now = time();
+        $raw = is_string($url) ? $url : $url->toString(true);
+        $signed = $signer->signUrl($url instanceof \Horde_Url ? $raw : $url, $now);
+        if (is_string($url)) {
+            return $signed;
         }
-
-        if ($url instanceof Url) {
-            $url->setRaw(true)->add(['_t' => $now, '_h' => '']);
-            $url->add(
-                '_h',
-                Url::uriB64Encode(
-                    hash_hmac('sha1', $url . '=', $conf['secret_key'], true)
-                )
-            );
-            return $url;
-        }
-
-        if (!$url) {
-            return $url;
-        }
-
-        if (strpos($url, '?')) {
-            $url .= '&';
-        } else {
-            $url .= '?';
-        }
-        $url .= '_t=' . $now . '&_h=';
-        $url .= Url::uriB64Encode(
-            hash_hmac('sha1', $url, $conf['secret_key'], true)
-        );
-
-        return $url;
+        return $signed === $raw ? $url : self::applyUrlSignature($url, $signed);
     }
 
     /**
@@ -424,40 +399,7 @@ class Horde
      */
     public static function verifySignedUrl(string $data, ?int $now = null): string|false
     {
-        global $conf;
-
-        if ($now === null) {
-            $now = time();
-        }
-
-        $pos = strrpos($data, '&_h=');
-        if ($pos === false) {
-            return false;
-        }
-        $pos += 4;
-
-        $url = substr($data, 0, $pos);
-        $hmac = substr($data, $pos);
-
-        if ($hmac != Url::uriB64Encode(hash_hmac('sha1', $url, $conf['secret_key'], true))) {
-            return false;
-        }
-
-        // String was not tampered with; now validate timestamp
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $values);
-        if ($values['_t'] + $conf['urls']['hmac_lifetime'] * 60 < $now) {
-            return false;
-        }
-
-        $pos = strrpos($data, '&_t=');
-        if ($pos === false) {
-            $pos = strrpos($data, '?_t=');
-        }
-        if ($pos === false) {
-            return false;
-        }
-
-        return substr($data, 0, $pos);
+        return self::urlSigner()?->verifySignedUrl($data, $now) ?? false;
     }
 
     /**
@@ -470,24 +412,24 @@ class Horde
         string|Url $queryString,
         ?int $now = null,
     ): string|Url {
-        if (!isset($GLOBALS['conf']['secret_key'])) {
+        $signer = self::urlSigner();
+        if ($signer === null) {
             return $queryString;
-        }
-
-        if ($now === null) {
-            $now = time();
         }
 
         if ($queryString instanceof Url) {
-            $queryString->setRaw(true)->add(['_t' => $now, '_h' => '']);
-            $query = parse_url((string) $queryString, PHP_URL_QUERY);
-            $queryString->add('_h', Url::uriB64Encode(hash_hmac('sha1', $query . '=', $GLOBALS['conf']['secret_key'], true)));
-            return $queryString;
+            $query = (string) parse_url($queryString->toString(raw: true), PHP_URL_QUERY);
+            $signed = $signer->signQueryString($query, $now);
+            if ($signed === $query) {
+                return $queryString;
+            }
+            if ($query === '') {
+                $queryString->remove('');
+            }
+            return self::applyUrlSignature($queryString, $signed);
         }
 
-        $queryString .= '&_t=' . $now . '&_h=';
-
-        return $queryString . Url::uriB64Encode(hash_hmac('sha1', $queryString, $GLOBALS['conf']['secret_key'], true));
+        return $signer->signQueryString($queryString, $now);
     }
 
     /**
@@ -495,27 +437,42 @@ class Horde
      */
     public static function verifySignedQueryString(string $data, ?int $now = null): bool
     {
-        if ($now === null) {
-            $now = time();
+        return self::urlSigner()?->verifySignedQueryString($data, $now) ?? false;
+    }
+
+    private static function urlSigner(): ?Assets\UrlSigner
+    {
+        if (isset($GLOBALS['injector'])) {
+            return $GLOBALS['injector']->get(Assets\UrlSigner::class);
         }
 
-        $pos = strrpos($data, '&_h=');
-        if ($pos === false) {
-            return false;
+        // Legacy callers can run before the injector is initialized.
+        if (!isset($GLOBALS['conf']['secret_key'])) {
+            return null;
         }
-        $pos += 4;
+        return new Assets\HmacUrlSigner(
+            $GLOBALS['conf']['secret_key'],
+            (int) ($GLOBALS['conf']['urls']['hmac_lifetime'] ?? 30),
+        );
+    }
 
-        $queryString = substr($data, 0, $pos);
-        $hmac = substr($data, $pos);
-
-        if ($hmac != Url::uriB64Encode(hash_hmac('sha1', $queryString, $GLOBALS['conf']['secret_key'], true))) {
-            return false;
+    /**
+     * @template T of Url|\Horde_Url
+     * @param T $url
+     * @return T
+     */
+    private static function applyUrlSignature(Url|\Horde_Url $url, string $signed): Url|\Horde_Url
+    {
+        $url->setRaw(true);
+        foreach (array_keys($url->parameters) as $name) {
+            if (preg_match('/^_(?:t|h)(?:\[|$)/', (string) $name)) {
+                $url->remove($name);
+            }
         }
-
-        // String was not tampered with; now validate timestamp
-        parse_str($queryString, $values);
-
-        return !($values['_t'] + $GLOBALS['conf']['urls']['hmac_lifetime'] * 60 < $now);
+        if (preg_match('/(?:^|[?&])_t=(-?\d+)&_h=([A-Za-z0-9_-]+)(?:#|$)/', $signed, $signature)) {
+            $url->add(['_t' => (int) $signature[1], '_h' => $signature[2]]);
+        }
+        return $url;
     }
 
     /**
