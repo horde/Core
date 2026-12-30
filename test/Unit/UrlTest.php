@@ -8,6 +8,8 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Horde;
 use Horde\Core\Horde as CoreHorde;
+use Horde\Core\Assets\HmacUrlSigner;
+use Horde\Url\Url;
 
 /**
  * @author     Jan Schneider <jan@horde.org>
@@ -463,6 +465,49 @@ class UrlTest extends TestCase
         $this->assertEquals($urlQuery, CoreHorde::verifySignedUrl($signedUrlQuery, $now));
         $this->assertFalse(CoreHorde::verifySignedUrl($urlQuery, $now));
         $this->assertFalse(CoreHorde::verifySignedUrl($signedUrlQuery, $now + $GLOBALS['conf']['urls']['hmac_lifetime'] * 60 + 1));
+    }
+
+    public function testSignedUrlObjectsPreserveIdentityAndInteroperability(): void
+    {
+        $conf = $GLOBALS['conf'] ?? null;
+        $GLOBALS['conf'] = ['secret_key' => 'object-test-key', 'urls' => ['hmac_lifetime' => 30]];
+        try {
+            $now = 1700000000;
+            $signer = new HmacUrlSigner('object-test-key');
+            $original = '/app?a=1&b=2#section';
+            foreach ([null, false, 0, 0.0] as $empty) {
+                self::assertSame($empty, Horde::signUrl($empty, $now));
+            }
+            foreach ([new Url($original, false), new \Horde_Url($original, false)] as $url) {
+                $signed = $url instanceof Url ? CoreHorde::signUrl($url, $now) : Horde::signUrl($url, $now);
+                self::assertSame($url, $signed);
+                self::assertTrue($url->raw);
+                self::assertSame($signer->signUrl($original, $now), (string) $signed);
+                self::assertSame($original, $signer->verifySignedUrl((string) $signed, $now));
+                $resigned = $url instanceof Url ? CoreHorde::signUrl($url, $now + 1) : Horde::signUrl($url, $now + 1);
+                self::assertSame($signer->signUrl($original, $now + 1), (string) $resigned);
+            }
+            foreach ([new Url('/app?_t[user]=old&_h[]=old&a=1', true), new \Horde_Url('/app?_t[user]=old&_h[]=old&a=1', true)] as $url) {
+                $signed = $url instanceof Url ? CoreHorde::signUrl($url, $now) : Horde::signUrl($url, $now);
+                self::assertSame($signer->signUrl('/app?a=1', $now), (string) $signed);
+            }
+            foreach (['/app#section', '/app?', $original] as $input) {
+                $url = new Url($input, false);
+                self::assertSame($url, CoreHorde::signQueryString($url, $now));
+                $query = (string) parse_url($url->toString(raw: true), PHP_URL_QUERY);
+                self::assertTrue(CoreHorde::verifySignedQueryString($query, $now));
+                self::assertSame(
+                    $signer->signQueryString((string) parse_url($input, PHP_URL_QUERY), $now),
+                    $query,
+                );
+            }
+        } finally {
+            if ($conf === null) {
+                unset($GLOBALS['conf']);
+            } else {
+                $GLOBALS['conf'] = $conf;
+            }
+        }
     }
 }
 
