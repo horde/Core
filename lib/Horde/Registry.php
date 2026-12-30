@@ -72,6 +72,7 @@ use Horde\Horde\Factory\OAuthTokenServiceFactory as BaseOAuthTokenServiceFactory
 use Horde\Horde\Service\AuthLinkRepository;
 use Horde\Identity\IdentityHistoryRepository;
 use Horde\Identity\IdentityRepository;
+use Horde\Injector\Injector;
 use Horde\OAuth\Server\Repository\AccessTokenRepository;
 use Horde\OAuth\Server\Repository\AuthorizationCodeRepository;
 use Horde\OAuth\Server\Repository\ClientRepository;
@@ -252,6 +253,8 @@ class Horde_Registry implements Horde_Shutdown_Task
      */
     protected $_args = [];
 
+    protected ?Injector $_injector = null;
+
     /**
      * Internal cached data.
      *
@@ -343,12 +346,21 @@ class Horde_Registry implements Horde_Shutdown_Task
      *                 DEFAULT: false
      * </pre>
      *
+     * @param Injector|null $injector  Injector supplied by the caller.
+     *
      * @return Horde_Registry_Application  The application object.
      * @throws Horde_Exception
      */
-    public static function appInit($app, array $args = [])
+    public static function appInit($app, array $args = [], ?Injector $injector = null)
     {
-        if (isset($GLOBALS['registry'])) {
+        if ($injector !== null && $injector->hasInstance(__CLASS__)) {
+            $registry = $injector->get(__CLASS__);
+            $GLOBALS['injector'] = $injector;
+            $GLOBALS['registry'] = $registry;
+            return $registry->getApiInstance($app, 'application');
+        }
+
+        if ($injector === null && isset($GLOBALS['registry'])) {
             return $GLOBALS['registry']->getApiInstance($app, 'application');
         }
 
@@ -432,7 +444,7 @@ class Horde_Registry implements Horde_Shutdown_Task
         }
 
         $classname = __CLASS__;
-        $registry = $GLOBALS['registry'] = new $classname($s_ctrl, $args);
+        $registry = $GLOBALS['registry'] = new $classname($s_ctrl, $args, $injector);
         $registry->initialApp = $app;
 
         $appob = $registry->getApiInstance($app, 'application');
@@ -531,10 +543,11 @@ class Horde_Registry implements Horde_Shutdown_Task
      *
      * @param integer $session_flags  Any session flags.
      * @param array $args             See appInit().
+     * @param Injector|null $injector Injector supplied by the caller.
      *
      * @throws Horde_Exception
      */
-    public function __construct($session_flags = 0, array $args = [])
+    public function __construct($session_flags = 0, array $args = [], ?Injector $injector = null)
     {
         /* Set a valid timezone. */
         date_default_timezone_set(
@@ -547,14 +560,17 @@ class Horde_Registry implements Horde_Shutdown_Task
         /* Setup injector. Only register the default bindings on an injector we
          * created ourselves: registering them again on one handed over by a
          * bootstrap shadows instances it already resolved (e.g. SessionLifecycle). */
-        $injectorProvided = isset($GLOBALS['injector']);
-        $injector = $GLOBALS['injector'] ??= new Horde_Injector(new Horde_Injector_TopLevel());
+        $injectorProvided = $injector !== null || isset($GLOBALS['injector']);
+        $this->_injector = $injector ?? $GLOBALS['injector'] ?? new Horde_Injector(new Horde_Injector_TopLevel());
+        $GLOBALS['injector'] = $injector = $this->_injector;
 
         if (!$injectorProvided) {
             (new \Horde\Core\DefaultInjectorBindings())->register($injector);
         }
 
         $GLOBALS['registry'] = $this;
+        $injector->setInstance(Injector::class, $injector);
+        $injector->setInstance(Horde_Injector::class, $injector);
         $injector->setInstance(__CLASS__, $this);
 
         /* Setup autoloader instance. */
@@ -713,6 +729,14 @@ class Horde_Registry implements Horde_Shutdown_Task
         $GLOBALS['notification']->attach('status', null, $nclass);
 
         Horde_Shutdown::add($this);
+    }
+
+    /**
+     * @return Injector
+     */
+    protected function _getInjector()
+    {
+        return $this->_injector ?? $GLOBALS['injector'];
     }
 
     /**
@@ -940,13 +964,14 @@ class Horde_Registry implements Horde_Shutdown_Task
             return $this->_cache['ob'][$app][$type];
         }
 
+        $injector = $this->_getInjector();
         $path = $this->get('fileroot', $app) . '/lib';
 
         /* Set up autoload paths for the current application. This needs to
          * be done here because it is possible to try to load app-specific
          * libraries from other applications. */
         if (!isset($this->_cache['ob'][$app])) {
-            $autoloader = $GLOBALS['injector']->get('Horde_Autoloader');
+            $autoloader = $injector->get('Horde_Autoloader');
 
             $app_mappers = [
                 'Controller' =>  'controllers',
@@ -973,8 +998,8 @@ class Horde_Registry implements Horde_Shutdown_Task
         $classnamePsr4 = 'Horde\\' . Horde_String::ucfirst($psr4App) . '\\' . $cname;
         if (class_exists($classnamePsr4)) {
             $this->_cache['ob'][$psr4App][$type] = ($type == 'application')
-            ? new $classnamePsr4($psr4App)
-            : new $classnamePsr4();
+            ? new $classnamePsr4($psr4App, $injector)
+            : new $classnamePsr4($injector);
 
             return $this->_cache['ob'][$psr4App][$type];
         }
@@ -999,8 +1024,8 @@ class Horde_Registry implements Horde_Shutdown_Task
         }
 
         $this->_cache['ob'][$app][$type] = ($type == 'application')
-            ? new $classname($app)
-            : new $classname();
+            ? new $classname($app, $injector)
+            : new $classname($injector);
 
         return $this->_cache['ob'][$app][$type];
     }

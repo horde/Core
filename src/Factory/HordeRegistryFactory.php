@@ -16,15 +16,22 @@ declare(strict_types=1);
 
 namespace Horde\Core\Factory;
 
+use Horde\Injector\Binder;
 use Horde\Injector\Injector;
 use Horde_Registry;
 
-class HordeRegistryFactory
+/**
+ * Creates Registry in the caller's scope instead of a factory child scope.
+ */
+class HordeRegistryFactory implements Binder
 {
     public function create(Injector $injector): Horde_Registry
     {
-        $GLOBALS['injector'] ??= $injector;
+        return new Horde_Registry(0, [], $injector);
+    }
 
-        return new Horde_Registry();
+    public function equals(Binder $binder): bool
+    {
+        return $binder instanceof self;
     }
 }
