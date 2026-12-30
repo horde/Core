@@ -16,19 +16,26 @@ declare(strict_types=1);
 
 namespace Horde\Core\Assets;
 
+use Horde\Url\Url;
+use Psr\Http\Message\UriInterface;
+
 class HmacUrlSigner implements UrlSigner
 {
     public function __construct(
         private readonly string $secretKey,
         private readonly int $lifetimeMinutes = 30,
-    ) {}
+    ) {
+    }
 
-    public function signUrl(string $url, ?int $now = null): string
+    public function signUrl(string|UriInterface|Url $url, ?int $now = null): string
     {
+        $url = $url instanceof Url ? $url->toString(raw: true) : (string) $url;
         if ($url === '') {
             return $url;
         }
 
+        [$url, $fragment] = self::splitFragment($url);
+        $url = self::removeSignatureParams($url, true);
         $now ??= time();
 
         $separator = str_contains($url, '?') ? '&' : '?';
@@ -37,50 +44,26 @@ class HmacUrlSigner implements UrlSigner
             hash_hmac('sha1', $url, $this->secretKey, true)
         );
 
-        return $url;
+        return $url . $fragment;
     }
 
-    public function verifySignedUrl(string $data, ?int $now = null): string|false
+    public function verifySignedUrl(string|UriInterface|Url $data, ?int $now = null): string|false
     {
-        $now ??= time();
-
-        $pos = strrpos($data, '&_h=');
-        if ($pos === false) {
+        $data = $data instanceof Url ? $data->toString(raw: true) : (string) $data;
+        [$data, $fragment] = self::splitFragment($data);
+        if (!str_contains($data, '?')) {
             return false;
         }
-        $pos += 4;
-
-        $url = substr($data, 0, $pos);
-        $hmac = substr($data, $pos);
-
-        if ($hmac !== self::uriB64Encode(hash_hmac('sha1', $url, $this->secretKey, true))) {
-            return false;
-        }
-
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $values);
-        if (!isset($values['_t'])) {
-            return false;
-        }
-        if ((int) $values['_t'] + $this->lifetimeMinutes * 60 < $now) {
-            return false;
-        }
-
-        $pos = strrpos($data, '&_t=');
-        if ($pos === false) {
-            $pos = strrpos($data, '?_t=');
-        }
-        if ($pos === false) {
-            return false;
-        }
-
-        return substr($data, 0, $pos);
+        $url = $this->verifySignature($data, $now);
+        return $url === false ? false : $url . $fragment;
     }
 
     public function signQueryString(string $queryString, ?int $now = null): string
     {
         $now ??= time();
 
-        $queryString .= '&_t=' . $now . '&_h=';
+        $queryString = self::removeSignatureParams($queryString);
+        $queryString .= ($queryString === '' ? '' : '&') . '_t=' . $now . '&_h=';
 
         return $queryString . self::uriB64Encode(
             hash_hmac('sha1', $queryString, $this->secretKey, true)
@@ -89,27 +72,53 @@ class HmacUrlSigner implements UrlSigner
 
     public function verifySignedQueryString(string $data, ?int $now = null): bool
     {
-        $now ??= time();
+        return $this->verifySignature($data, $now) !== false;
+    }
 
-        $pos = strrpos($data, '&_h=');
-        if ($pos === false) {
-            return false;
-        }
-        $pos += 4;
-
-        $queryString = substr($data, 0, $pos);
-        $hmac = substr($data, $pos);
-
-        if ($hmac !== self::uriB64Encode(hash_hmac('sha1', $queryString, $this->secretKey, true))) {
+    private function verifySignature(string $data, ?int $now): string|false
+    {
+        if (!preg_match('/(^|[?&])_t=(-?\d+)&_h=([A-Za-z0-9_-]+)$/D', $data, $matches, PREG_OFFSET_CAPTURE)) {
             return false;
         }
 
-        parse_str($queryString, $values);
-        if (!isset($values['_t'])) {
+        $prefix = substr($data, 0, $matches[3][1]);
+        if (!hash_equals(self::uriB64Encode(hash_hmac('sha1', $prefix, $this->secretKey, true)), $matches[3][0])) {
             return false;
         }
 
-        return !((int) $values['_t'] + $this->lifetimeMinutes * 60 < $now);
+        if ((int) $matches[2][0] + $this->lifetimeMinutes * 60 < ($now ?? time())) {
+            return false;
+        }
+
+        return substr($data, 0, $matches[0][1]);
+    }
+
+    private static function splitFragment(string $url): array
+    {
+        $pos = strpos($url, '#');
+        return $pos === false ? [$url, ''] : [substr($url, 0, $pos), substr($url, $pos)];
+    }
+
+    private static function removeSignatureParams(string $data, bool $isUrl = false): string
+    {
+        $pos = $isUrl ? strpos($data, '?') : false;
+        if ($isUrl && $pos === false) {
+            return $data;
+        }
+        $query = $isUrl ? substr($data, $pos + 1) : $data;
+        $parameters = explode('&', $query);
+        $remaining = array_filter($parameters, static function (string $parameter): bool {
+            $name = urldecode(explode('=', $parameter, 2)[0]);
+            return !preg_match('/^_(?:t|h)(?:\[|$)/', $name);
+        });
+        if (count($remaining) === count($parameters)) {
+            return $data;
+        }
+        $query = implode('&', $remaining);
+        if (!$isUrl) {
+            return $query;
+        }
+        return substr($data, 0, $pos) . ($remaining === [] ? '' : '?' . $query);
     }
 
     private static function uriB64Encode(string $string): string
