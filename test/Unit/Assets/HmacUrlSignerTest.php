@@ -6,7 +6,11 @@ namespace Horde\Core\Test\Unit\Assets;
 
 use Horde\Core\Assets\HmacUrlSigner;
 use Horde\Core\Assets\UrlSigner;
+use Horde\Core\Horde as CoreHorde;
+use Horde\Http\Uri;
+use Horde\Url\Url;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -178,5 +182,130 @@ class HmacUrlSignerTest extends TestCase
 
         $signed = $this->signer->signUrl('/app/page', $now);
         self::assertFalse($signer2->verifySignedUrl($signed, $now));
+    }
+
+    public static function urlEdgeCases(): array
+    {
+        return [
+            'query-only' => ['?foo=bar'],
+            'empty query-only' => ['?'],
+            'empty query' => ['/app?'],
+            'zero path' => ['0'],
+            'fragment' => ['/app#section'],
+            'query and fragment' => ['/app?a=1#section?other=2'],
+            'fragment-only' => ['#section'],
+            'empty fragment' => ['/app#'],
+            'raw query' => ['/app?a=1&a=2&x=%2f&empty=&flag'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('urlEdgeCases')]
+    public function edgeCasesRemainInterchangeableWithLegacyApis(string $url): void
+    {
+        $conf = $GLOBALS['conf'] ?? null;
+        $GLOBALS['conf'] = ['secret_key' => $this->secret, 'urls' => ['hmac_lifetime' => 30]];
+        try {
+            $now = 1700000000;
+            $signed = $this->signer->signUrl($url, $now);
+            self::assertSame($signed, \Horde::signUrl($url, $now));
+            self::assertSame($signed, CoreHorde::signUrl($url, $now));
+            self::assertSame($url, $this->signer->verifySignedUrl($signed, $now));
+            self::assertSame($url, \Horde::verifySignedUrl($signed, $now));
+            self::assertSame($url, CoreHorde::verifySignedUrl($signed, $now));
+        } finally {
+            if ($conf === null) {
+                unset($GLOBALS['conf']);
+            } else {
+                $GLOBALS['conf'] = $conf;
+            }
+        }
+    }
+
+    #[Test]
+    public function fragmentsArePreservedButNotAuthenticated(): void
+    {
+        $now = 1700000000;
+        $signed = $this->signer->signUrl('/app?a=1#section', $now);
+        self::assertSame(
+            $this->signer->signUrl('/app?a=1', $now) . '#section',
+            $signed,
+        );
+        self::assertSame('/app?a=1', $this->signer->verifySignedUrl(explode('#', $signed, 2)[0], $now));
+        self::assertSame('/app?a=1#changed', $this->signer->verifySignedUrl(str_replace('#section', '#changed', $signed), $now));
+    }
+
+    #[Test]
+    public function repeatedSigningReplacesSignatureWithoutReencodingQuery(): void
+    {
+        $now = 1700000000;
+        $url = '/app?a=1&a=2&x=%2f&empty=&flag#section';
+        $signed = $this->signer->signUrl($url, $now);
+        $resigned = $this->signer->signUrl($signed, $now + 1);
+        self::assertSame($this->signer->signUrl($url, $now + 1), $resigned);
+        self::assertSame($url, $this->signer->verifySignedUrl($resigned, $now + 1));
+        self::assertSame(
+            $this->signer->signUrl('/app?a=1', $now),
+            $this->signer->signUrl('/app?_t=old&a=1&%5Fh=old&_t[]=old', $now),
+        );
+    }
+
+    #[Test]
+    public function repeatedQuerySigningReplacesSignature(): void
+    {
+        $now = 1700000000;
+        $query = 'a=1&a=2&x=%2f';
+        $signed = $this->signer->signQueryString($query, $now);
+        $resigned = $this->signer->signQueryString($signed, $now + 1);
+        self::assertSame($this->signer->signQueryString($query, $now + 1), $resigned);
+        self::assertTrue($this->signer->verifySignedQueryString($resigned, $now + 1));
+    }
+
+    #[Test]
+    public function emptyQuerySignaturesWorkWithoutALeadingSeparator(): void
+    {
+        $now = 1700000000;
+        $signed = $this->signer->signQueryString('', $now);
+        self::assertStringStartsWith('_t=', $signed);
+        self::assertTrue($this->signer->verifySignedQueryString($signed, $now));
+        self::assertSame($this->signer->signQueryString('', $now + 1), $this->signer->signQueryString($signed, $now + 1));
+    }
+
+    #[Test]
+    public function objectInputsAreRenderedRawWithoutMutation(): void
+    {
+        $now = 1700000000;
+        $uri = new Uri('/app?a=1&b=2#section');
+        $url = new Url('/app?a=1&b=2#section', false);
+        $signed = $this->signer->signUrl($uri, $now);
+        self::assertSame($signed, $this->signer->signUrl($url, $now));
+        self::assertSame('/app?a=1&b=2#section', (string) $uri);
+        self::assertFalse($url->raw);
+        self::assertSame('/app?a=1&b=2#section', $this->signer->verifySignedUrl(new Uri($signed), $now));
+        self::assertSame('/app?a=1&b=2#section', $this->signer->verifySignedUrl(new Url($signed, false), $now));
+    }
+
+    #[Test]
+    public function preservesLegacyGoldenSignaturesAndExpiryBoundary(): void
+    {
+        $signer = new HmacUrlSigner('abcdefghijklmnopqrstuvwxyz', 30);
+        $now = 1000000000;
+        $signed = 'http://www.example.com?_t=1000000000&_h=UcbwFn6pLKHh2U35cK-GHwGT6_Q';
+        self::assertSame($signed, $signer->signUrl('http://www.example.com', $now));
+        self::assertSame('http://www.example.com', $signer->verifySignedUrl($signed, $now + 1800));
+        self::assertFalse($signer->verifySignedUrl($signed, $now + 1801));
+        self::assertSame(
+            'foo=42&bar=xyz&_t=1000000000&_h=Zt9M0io4vBpM2dA2gMpiPiDKTUA',
+            $signer->signQueryString('foo=42&bar=xyz', $now),
+        );
+    }
+
+    #[Test]
+    public function rejectsMalformedTimestampWithoutWarnings(): void
+    {
+        foreach (['/app?_h=', '/app?_t[]=1700000000&_h=', '/app?_t=invalid&_h='] as $prefix) {
+            $hmac = rtrim(strtr(base64_encode(hash_hmac('sha1', $prefix, $this->secret, true)), '+/', '-_'), '=');
+            self::assertFalse($this->signer->verifySignedUrl($prefix . $hmac, 1700000000));
+        }
     }
 }

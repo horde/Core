@@ -6,6 +6,7 @@ namespace Horde\Core\Test\Unit\Uri;
 
 use Horde\Core\Config\RegistryState;
 use Horde\Core\Config\State;
+use Horde\Core\Assets\HmacUrlSigner;
 use Horde\Core\Uri\RouteMapperProvider;
 use Horde\Core\Uri\UriBuilder;
 use Horde\Core\Uri\UriBuilderInterface;
@@ -13,6 +14,7 @@ use Horde\Http\Uri;
 use Horde\Routes\Mapper;
 use Horde\Url\Url;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -42,7 +44,7 @@ class UriBuilderTest extends TestCase
             ],
         ]);
 
-        $this->routeProvider = new class implements RouteMapperProvider {
+        $this->routeProvider = new class () implements RouteMapperProvider {
             public function getMapper(string $app): ?Mapper
             {
                 return null;
@@ -53,6 +55,117 @@ class UriBuilderTest extends TestCase
     private function builder(string $uri = ''): UriBuilder
     {
         return new UriBuilder($this->registry, $this->routeProvider, null, $uri);
+    }
+
+    #[Test]
+    public function withHmacPreservesBuilderStateAndReplacesSignatures(): void
+    {
+        $now = 1700000000;
+        $state = new State(['secret_key' => 'builder-test-key', 'urls' => ['hmac_lifetime' => 5]]);
+        $builder = new UriBuilder(
+            $this->registry,
+            $this->routeProvider,
+            uri: 'https://example.com/app?a=1&a=2&x=%2f#section',
+            configState: $state,
+        );
+        $original = (string) $builder;
+        $signed = $builder->withHmac($now);
+        $signer = new HmacUrlSigner('builder-test-key', 5);
+        self::assertNotSame($builder, $signed);
+        self::assertInstanceOf(UriBuilderInterface::class, $signed);
+        self::assertSame($original, (string) $builder);
+        self::assertSame($signer->signUrl($original, $now), (string) $signed);
+        self::assertSame($original, $signer->verifySignedUrl($signed, $now));
+        $converted = $signed->toHordeUrl();
+        self::assertSame('https://example.com/app?a=2&x=%2F#section', $signer->verifySignedUrl($converted, $now));
+        self::assertSame((string) $now, $converted->parameters['_t']);
+        self::assertFalse($signer->verifySignedUrl($converted, $now + 301));
+        self::assertSame($signer->signUrl('https://example.com/app?a=2&x=%2F#section', $now), (string) $converted);
+        self::assertSame($signer->signUrl($original, $now), (string) $signed);
+        $simple = $builder->withQuery('a=1&b=2');
+        self::assertSame((string) $simple, $signer->verifySignedUrl($simple->withHmac($now)->toHordeUrl(), $now));
+        self::assertSame($signer->signUrl($original, $now + 1), (string) $signed->withHmac($now + 1));
+        self::assertSame('/horde/kronolith', $signed->withAppWebroot('kronolith')->getPath());
+        self::assertFalse($signer->verifySignedUrl($signed->withPart('changed'), $now));
+    }
+
+    #[Test]
+    public function withHmacWithoutSecretReturnsUnchangedClone(): void
+    {
+        foreach ([[], ['secret_key' => '']] as $config) {
+            $builder = new UriBuilder(
+                $this->registry,
+                $this->routeProvider,
+                uri: '/app#section',
+                configState: new State($config),
+            );
+            $result = $builder->withHmac(1700000000);
+            self::assertNotSame($builder, $result);
+            self::assertSame((string) $builder, (string) $result);
+        }
+    }
+
+    #[Test]
+    public function withHmacRequiresConfigurationState(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->builder('/app')->withHmac();
+    }
+
+    #[Test]
+    public function toHordeUrlKeepsByteIdenticalSignaturesWithoutConfiguration(): void
+    {
+        $signer = new HmacUrlSigner('conversion-test-key');
+        $signed = $signer->signUrl('/app?a=1&b=2#section', 1700000000);
+        self::assertSame($signed, (string) $this->builder($signed)->toHordeUrl());
+    }
+
+    #[Test]
+    public function toHordeUrlRequiresSecretWhenSignedBytesChange(): void
+    {
+        $signed = (new HmacUrlSigner('conversion-test-key'))->signUrl('/app?a=1&a=2', 1700000000);
+        $this->expectException(LogicException::class);
+        $this->builder($signed)->toHordeUrl();
+    }
+
+    #[Test]
+    public function toHordeUrlDoesNotAuthenticateTamperedUrls(): void
+    {
+        $builder = new UriBuilder(
+            $this->registry,
+            $this->routeProvider,
+            uri: '/app?a=1&a=2',
+            configState: new State(['secret_key' => 'conversion-test-key']),
+        );
+        $signed = $builder->withHmac(1700000000)->withPath('/tampered');
+        $this->expectException(LogicException::class);
+        $signed->toHordeUrl();
+    }
+
+    #[Test]
+    public function toHordeUrlResignsNormalizedQueriesAndFragments(): void
+    {
+        $signer = new HmacUrlSigner('conversion-test-key', 5);
+        $timestamp = 1000000000;
+        foreach ([
+            '/app?flag=&x=%2f#section',
+            '/app?z=1&a=2&z=3#section',
+            '/app?name=hello+world&list[]=a&list[]=b',
+            '/app?',
+        ] as $input) {
+            $builder = new UriBuilder(
+                $this->registry,
+                $this->routeProvider,
+                uri: $signer->signUrl($input, $timestamp),
+                configState: new State(['secret_key' => 'conversion-test-key', 'urls' => ['hmac_lifetime' => 5]]),
+            );
+            $original = (string) $builder;
+            $url = $builder->toHordeUrl();
+            self::assertSame((new Url($input))->toString(raw: true), $signer->verifySignedUrl($url, $timestamp));
+            self::assertSame((string) $timestamp, $url->parameters['_t']);
+            self::assertFalse($signer->verifySignedUrl($url, $timestamp + 301));
+            self::assertSame($original, (string) $builder);
+        }
     }
 
     // --- Type preservation through PSR-7 with* methods ---
@@ -501,7 +614,9 @@ class UriBuilderTest extends TestCase
         $mapper->createRegs();
 
         $routeProvider = new class ($mapper) implements RouteMapperProvider {
-            public function __construct(private Mapper $mapper) {}
+            public function __construct(private Mapper $mapper)
+            {
+            }
             public function getMapper(string $app): ?Mapper
             {
                 return $app === 'kronolith' ? $this->mapper : null;
@@ -530,7 +645,9 @@ class UriBuilderTest extends TestCase
         $mapper->createRegs();
 
         $routeProvider = new class ($mapper) implements RouteMapperProvider {
-            public function __construct(private Mapper $mapper) {}
+            public function __construct(private Mapper $mapper)
+            {
+            }
             public function getMapper(string $app): ?Mapper
             {
                 return $this->mapper;
@@ -558,7 +675,9 @@ class UriBuilderTest extends TestCase
         $mapper->createRegs();
 
         $routeProvider = new class ($mapper) implements RouteMapperProvider {
-            public function __construct(private Mapper $mapper) {}
+            public function __construct(private Mapper $mapper)
+            {
+            }
             public function getMapper(string $app): ?Mapper
             {
                 return $this->mapper;
