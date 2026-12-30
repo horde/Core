@@ -75,8 +75,8 @@ class HasPermissionTest extends TestCase
             ->onlyMethods(['exists', 'hasPermission'])
             ->getMock();
 
-        $injector = $this->createMock(Horde_Injector::class);
-        $injector->method('getInstance')
+        $injector = $this->createStub(Horde_Injector::class);
+        $injector->method('get')
             ->willReturnCallback(function (string $class) {
                 return match ($class) {
                     'Horde_Core_Factory_Auth' => $this->authFactory,

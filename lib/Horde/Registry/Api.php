@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Injector\Injector;
+
 /**
  * Default class for application defined API calls.
  *
@@ -47,6 +49,24 @@ class Horde_Registry_Api
      * @var array
      */
     protected $_noPerms = [];
+
+    private ?Injector $_registryInjector = null;
+
+    /**
+     * @param Injector $injector Provide an existing injector or fall back to globals. Avoid create two parallel DICs.
+     */
+    public function __construct(?Injector $injector = null)
+    {
+        $this->_registryInjector = $injector;
+    }
+
+    /**
+     * @return Injector
+     */
+    protected function _getInjector()
+    {
+        return $this->_registryInjector ?? $GLOBALS['injector'];
+    }
 
     /**
      * List of disabled API methods.

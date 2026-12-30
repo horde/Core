@@ -239,7 +239,6 @@ class DefaultInjectorBindings implements InjectorBindings
             'Horde_Perms' => 'Horde_Core_Factory_Perms',
             'Horde_Perms_Base' => 'Horde_Core_Factory_Perms',
             'Horde_Queue_Storage' => 'Horde_Core_Factory_QueueStorage',
-            'Horde_Registry' => [Factory\HordeRegistryFactory::class, 'create'],
             'Horde_Routes_Mapper' => 'Horde_Core_Factory_Mapper',
             HordeRoutesMapper::class => 'Horde_Core_Factory_Mapper',
             'Horde_Routes_Matcher' => 'Horde_Core_Factory_Matcher',
@@ -358,6 +357,7 @@ class DefaultInjectorBindings implements InjectorBindings
             }
             $injector->bindFactory($key, $val[0], $val[1]);
         }
+        $injector->addBinder('Horde_Registry', new Factory\HordeRegistryFactory());
         foreach ($implementations as $key => $val) {
             $injector->bindImplementation($key, $val);
         }

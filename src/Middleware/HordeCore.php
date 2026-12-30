@@ -29,11 +29,11 @@ use Horde_Exception;
 use Horde_Injector;
 
 /**
- * HordeCore middleware — takeover middleware for legacy routes
+ * HordeCore middleware. A takeover middleware for legacy routes
  *
- * Initializes the full Horde Application Framework environment, then
- * resolves and dispatches the remaining middleware stack and controller
- * from the legacy $GLOBALS['injector']. Never calls the outer handler.
+ * Initializes the full Horde Application Framework environment.
+ * Then resolves and dispatches the remaining middleware stack and controller
+ * using the externally provided injector.
  */
 class HordeCore implements MiddlewareInterface
 {
@@ -69,13 +69,13 @@ class HordeCore implements MiddlewareInterface
          * HordeCore middleware is for the legacy stack driven by globals and Horde_Registry. Installing the global here is legitimate and expected.
          *
          * Ensure Horde_Registry has access to the same injector which originally handled the HTTP request and potentially already setup session management.
-         * Registry checks the global before setting up its own injector instance as a fallback.
+         * Registry receives this injector before setting up its own injector instance as a fallback.
          * @See discussion https://github.com/horde/Core/pull/227/changes#r4041232116
          */
-        $GLOBALS['injector'] = $injector = $this->injector;
+        $injector = $this->injector;
 
         // Initialize legacy Horde environment (globals, session, conf, etc.)
-        Horde_Registry::appInit('horde', ['authentication' => 'none']);
+        Horde_Registry::appInit('horde', ['authentication' => 'none'], $injector);
         if (!$injector->has(Horde_Injector::class)) {
             $injector->setInstance(Horde_Injector::class, $injector);
         }

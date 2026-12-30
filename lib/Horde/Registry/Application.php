@@ -15,6 +15,7 @@
 
 use Horde\Backup;
 use Horde\Core\Session\HordeSession;
+use Horde\Injector\Injector;
 use Horde\Util\Variables;
 
 /**
@@ -82,16 +83,20 @@ class Horde_Registry_Application implements Horde_Shutdown_Task
      */
     protected $_sessVars = [];
 
+    private ?Injector $_registryInjector = null;
+
     /**
      * Constructor.
      *
      * Global constants defined:
      *   - [APPNAME]_TEMPLATES - (string) Location of template files.
      *
-     * @param string $app  Application identifier.
+     * @param string $app         Application identifier.
+     * @param Injector $injector  Externally provided injector or fallback to global.
      */
-    final public function __construct($app)
+    final public function __construct($app, ?Injector $injector = null)
     {
+        $this->_registryInjector = $injector;
         $this->_app = $app;
 
         $appname = Horde_String::upper($app);
@@ -100,6 +105,14 @@ class Horde_Registry_Application implements Horde_Shutdown_Task
         }
 
         $this->_bootstrap();
+    }
+
+    /**
+     * @return Injector
+     */
+    protected function _getInjector()
+    {
+        return $this->_registryInjector ?? $GLOBALS['injector'];
     }
 
     /**
