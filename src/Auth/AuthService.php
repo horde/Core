@@ -160,6 +160,24 @@ class AuthService
     }
 
     /**
+     * Update a user's password
+     *
+     * Does not ask for a previous password.
+     *
+     * @throws AuthNotSupportedException If backend doesn't support this kind of updates
+     */
+    public function updatePassword(string $username, string $password): void
+    {
+        if (!$this->provider instanceof UserLifecycleManager) {
+            throw new AuthNotSupportedException(
+                'Auth backend does not support user password updates'
+            );
+        }
+
+        $this->provider->updateUser($username, ['password' => $password]);
+    }
+
+    /**
      * Delete a user from the provider backend.
      *
      * @throws AuthNotSupportedException If backend doesn't support user deletion
