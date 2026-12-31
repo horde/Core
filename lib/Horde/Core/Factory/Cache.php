@@ -233,7 +233,7 @@ class Horde_Core_Factory_Cache extends Horde_Core_Factory_Injector
                     . 'memcache/redis client configuration. The deprecated '
                     . 'Horde_Core_HashTable_Wrapper is no longer used as a '
                     . 'fallback.',
-                    $this->getDriverName(),
+                    $this->getDriverName($state),
                     $hashtableDriver !== null
                         ? ', hashtable.driver=' . $hashtableDriver
                         : '',
