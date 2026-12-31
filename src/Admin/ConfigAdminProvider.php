@@ -101,7 +101,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                 inputSchema: [
                     'type' => 'object',
                     'properties' => [
-                        'type' => ['type' => 'string', 'enum' => ['builtin', 'external', 'file', 'hashtable', 'nosql', 'sql']],
+                        'type' => ['type' => 'string', 'enum' => ['Builtin', 'External', 'File', 'HashTable', 'Nosql', 'Sql', 'builtin', 'external', 'file', 'hashtable', 'nosql', 'sql']],
                         'params' => ['type' => 'object'],
                         'hashtable' => ['type' => 'boolean'],
                     ],
@@ -281,7 +281,11 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
 
     private function setSessionHandler(array $params): array
     {
-        $type = strtolower((string) ($params['type'] ?? ''));
+        $type = (string) ($params['type'] ?? '');
+        $type = match (strtolower($type)) {
+            'hashtable' => 'HashTable',
+            default => ucfirst(strtolower($type)),
+        };
         $driverParams = $params['params'] ?? null;
         if ($driverParams === null || !is_array($driverParams)) {
             throw new InvalidArgumentException("'params' must be an object.");
