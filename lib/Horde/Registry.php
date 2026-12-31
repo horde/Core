@@ -16,6 +16,7 @@ use Horde\Core\Auth\AuthCredentialStore;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\ConfigMetadataProvider;
 use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Core\Config\LegacyMergedConfig;
 use Horde\Core\Config\State;
 use Horde\Core\Editor\TinymcePageBinder;
 use Horde\Core\Factory\AuthBaseFactory;
@@ -1971,8 +1972,8 @@ class Horde_Registry implements Horde_Shutdown_Task
 
         // Bind LegacyMergedConfig to injector for current app context
         if (isset($this->_injector)) {
-            $legacyConfig = new Horde\Core\Config\LegacyMergedConfig($GLOBALS['conf']);
-            $this->_injector->setInstance(Horde\Core\Config\LegacyMergedConfig::class, $legacyConfig);
+            $legacyConfig = new LegacyMergedConfig($GLOBALS['conf']);
+            $this->_injector->setInstance(LegacyMergedConfig::class, $legacyConfig);
         }
     }
 
