@@ -31,9 +31,24 @@ class SessionHandlerDriverMetaTest extends TestCase
 
         $this->assertSame('type', $type->name);
         $this->assertSame(
-            ['builtin', 'external', 'file', 'hashtable', 'nosql', 'sql'],
+            ['Builtin', 'External', 'File', 'HashTable', 'Nosql', 'Sql'],
             array_keys($type->options)
         );
+        $this->assertSame('Builtin', $type->default);
+    }
+
+    public function testBothCaseVariantsValidateConditionalFields(): void
+    {
+        foreach (['File', 'file'] as $type) {
+            $this->assertTrue($this->meta->validate([
+                'type' => $type,
+                'params' => ['path' => '/tmp'],
+            ])->isValid());
+            $this->assertFalse($this->meta->validate([
+                'type' => $type,
+                'params' => ['path' => ''],
+            ])->isValid());
+        }
     }
 
     public function testSqlCustomConfigurationUsesRegisteredSqlMetadata(): void

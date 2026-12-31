@@ -17,8 +17,11 @@ namespace Horde\Core\Test\Unit;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Horde\Core\Config\LegacyMergedConfig;
 use Horde\Core\Config\State;
 use Horde\Core\Test\Stub\Registryconfig as RegistryconfigStub;
+use Horde_Injector;
+use Horde_Injector_TopLevel;
 use Horde_Registry;
 use Horde_Registry_Hordeconfig;
 use Horde_Registry_Hordeconfig_Merged;
@@ -40,6 +43,49 @@ use ReflectionClass;
 class RegistryTest extends TestCase
 {
     protected string $_tmpdir = '';
+
+    public function testImportConfigBindsCurrentMergedConfig(): void
+    {
+        $registryClass = new ReflectionClass(Horde_Registry::class);
+        $registry = $registryClass->newInstanceWithoutConstructor();
+        $injector = new Horde_Injector(new Horde_Injector_TopLevel());
+        $registryClass->getProperty('_injector')->setValue($registry, $injector);
+
+        $horde = new Horde_Registry_Hordeconfig([
+            'app' => 'horde',
+            'config' => ['shared' => 'horde'],
+        ]);
+        $app = new Horde_Registry_Hordeconfig([
+            'app' => 'example',
+            'config' => ['specific' => 'example'],
+        ]);
+        $merged = new Horde_Registry_Hordeconfig_Merged([
+            'aconfig' => $app,
+            'hconfig' => $horde,
+        ]);
+        $registryClass->getProperty('_cache')->setValue($registry, [
+            'conf' => ['horde' => $horde, 'example' => $merged],
+        ]);
+
+        $hadConf = array_key_exists('conf', $GLOBALS);
+        $oldConf = $GLOBALS['conf'] ?? null;
+        try {
+            $registry->importConfig('example');
+            $config = $injector->get(LegacyMergedConfig::class);
+            $this->assertSame($GLOBALS['conf'], $config->toArray());
+            $this->assertSame('example', $config->get('specific'));
+
+            $registry->importConfig('horde');
+            $this->assertNotSame($config, $injector->get(LegacyMergedConfig::class));
+            $this->assertSame($GLOBALS['conf'], $injector->get(LegacyMergedConfig::class)->toArray());
+        } finally {
+            if ($hadConf) {
+                $GLOBALS['conf'] = $oldConf;
+            } else {
+                unset($GLOBALS['conf']);
+            }
+        }
+    }
 
     public function tearDown(): void
     {

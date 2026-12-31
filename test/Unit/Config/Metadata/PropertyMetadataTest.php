@@ -18,7 +18,10 @@ declare(strict_types=1);
 namespace Horde\Core\Test\Unit\Config\Metadata;
 
 use Horde\Core\Config\Metadata\FieldType;
+use Horde\Core\Config\Metadata\ConditionalFields;
 use Horde\Core\Config\Metadata\PropertyMetadata;
+use Horde\Core\Config\Schema\ConfigSchema;
+use Horde\Core\Config\Schema\ConfigSection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -126,6 +129,37 @@ class PropertyMetadataTest extends TestCase
         // Invalid option
         $result = $property->validate('http');
         $this->assertFalse($result->isValid());
+    }
+
+    public function testAliasesValidateAndSelectConditionalFields(): void
+    {
+        $field = new PropertyMetadata(
+            name: 'driver',
+            type: FieldType::ENUM,
+            default: 'old',
+            options: ['new' => 'New'],
+            conditionalFields: new ConditionalFields([
+                'new' => [new PropertyMetadata('path', FieldType::TEXT, required: true)],
+            ]),
+            aliases: ['old' => 'new'],
+        );
+        $schema = new ConfigSchema('test', sections: [new ConfigSection('settings', fields: [$field])]);
+
+        self::assertTrue($field->validate('old')->isValid());
+        self::assertSame('new', $field->normalizeValue('old'));
+        self::assertSame(['old' => 'new'], $field->jsonSerialize()['aliases']);
+        self::assertSame('new', $schema->getDefaultConfig()['settings']['driver']);
+        self::assertFalse($schema->validate(['settings' => ['driver' => 'old']])->isValid());
+        self::assertTrue($schema->validate(['settings' => ['driver' => 'old', 'path' => '/tmp']])->isValid());
+
+        $multiple = new PropertyMetadata(
+            name: 'features',
+            type: FieldType::MULTI_ENUM,
+            options: ['new' => 'New'],
+            aliases: ['old' => 'new'],
+        );
+        self::assertSame(['new'], $multiple->normalizeValue(['old']));
+        self::assertTrue($multiple->validate(['old'])->isValid());
     }
 
     public function testMultiEnumTypeValidation(): void

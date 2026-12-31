@@ -162,6 +162,24 @@ class ConfigStateWithMetadataTest extends TestCase
         $this->assertSame('username', $metadata->name);
     }
 
+    public function testGetMetadataPreservesOptionAliases(): void
+    {
+        $provider = $this->createStub(ConfigMetadataProvider::class);
+        $provider->method('validateConfig')->willReturn(new ValidationResult([]));
+        $provider->method('getDriverSchema')->willReturn(['fields' => [[
+            'name' => 'encryption',
+            'type' => 'enum',
+            'options' => ['crypt-blowfish' => 'bcrypt'],
+            'aliases' => ['bcrypt' => 'crypt-blowfish'],
+        ]]]);
+        $state = new ConfigStateWithMetadata([], $provider);
+        $metadata = $state->getMetadata('auth.encryption', 'auth', 'sql');
+
+        self::assertNotNull($metadata);
+        self::assertSame('crypt-blowfish', $metadata->normalizeValue('bcrypt'));
+        self::assertTrue($metadata->validate('bcrypt')->isValid());
+    }
+
     public function testGetMetadataReturnsNullForNonExistentField(): void
     {
         $provider = $this->createMock(ConfigMetadataProvider::class);

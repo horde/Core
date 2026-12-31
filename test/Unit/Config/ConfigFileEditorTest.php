@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Horde\Core\Test\Unit\Config;
 
+use Horde\Core\Admin\ConfigAdminProvider;
+use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\ConfigLoader;
 use Horde\PhpConfigFile\LiteralCode;
@@ -70,6 +72,24 @@ PHP);
         $this->assertStringContainsString("\$conf['log_facility'] = LOG_USER;", $content);
         $this->assertStringContainsString("\$conf['umask'] = 077;", $content);
         $this->assertStringContainsString("\$conf['safe_ips'][0] = '127.0.0.1';", $content);
+    }
+
+    public function testSessionHandlerApiWritesCanonicalTypeForBothVariants(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $provider = new ConfigAdminProvider($editor, new DriverRepository());
+
+        foreach (['file', 'File'] as $type) {
+            $provider->invoke('horde.config.set_sessionhandler', [
+                'type' => $type,
+                'params' => ['path' => '/tmp'],
+            ]);
+            $this->assertSame('File', $editor->read()['sessionhandler']['type']);
+        }
     }
 
     public function testFailedVerificationRestoresThePreviousFile(): void

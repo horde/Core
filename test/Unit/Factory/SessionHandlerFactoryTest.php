@@ -18,6 +18,7 @@ namespace Horde\Core\Test\Unit\Factory;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\State;
 use Horde\Core\Factory\SessionHandlerFactory;
+use Horde\Core\Session\HordeSessionFactory;
 use Horde\Core\Service\HordeDbService;
 use Horde\SessionHandler\SessionHandler;
 use Horde\SessionHandler\Storage\BuiltinBackend;
@@ -79,11 +80,14 @@ class SessionHandlerFactoryTest extends TestCase
             ->with('horde')
             ->willReturn($state);
 
-        $instances = [ConfigLoader::class => $loader] + $extraInstances;
+        $instances = [
+            ConfigLoader::class => $loader,
+            HordeSessionFactory::class => new HordeSessionFactory(),
+        ] + $extraInstances;
 
         $injector = $this->createMock(Horde_Injector::class);
         $injector->expects($this->atLeastOnce())
-            ->method('getInstance')
+            ->method('get')
             ->willReturnCallback(function (string $key) use ($instances): object {
                 if (!array_key_exists($key, $instances)) {
                     // Mirrors Horde_Injector's behaviour for unbound keys; the
@@ -121,6 +125,15 @@ class SessionHandlerFactoryTest extends TestCase
 
         self::assertInstanceOf(SessionHandler::class, $handler);
         self::assertInstanceOf(BuiltinBackend::class, $this->getBackend($handler));
+    }
+
+    #[Test]
+    public function testBuiltinCaseVariantsUseTheSameBackend(): void
+    {
+        foreach (['Builtin', 'builtin'] as $type) {
+            $injector = $this->createInjector(['sessionhandler' => ['type' => $type]]);
+            self::assertInstanceOf(BuiltinBackend::class, $this->getBackend($this->factory->create($injector)));
+        }
     }
 
     #[Test]
