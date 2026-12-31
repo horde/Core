@@ -41,18 +41,18 @@ final class SessionHandlerDriverMeta
                 type: FieldType::SWITCH,
                 description: 'Session handler driver',
                 required: true,
-                default: 'builtin',
+                default: 'Builtin',
                 options: [
-                    'builtin' => 'PHP default session handler',
-                    'external' => 'Custom session handler callbacks',
-                    'file' => 'Filesystem storage',
-                    'hashtable' => 'Distributed hash table',
-                    'nosql' => 'NoSQL database',
-                    'sql' => 'SQL database',
+                    'Builtin' => 'PHP default session handler',
+                    'External' => 'Custom session handler callbacks',
+                    'File' => 'Filesystem storage',
+                    'HashTable' => 'Distributed hash table',
+                    'Nosql' => 'NoSQL database',
+                    'Sql' => 'SQL database',
                 ],
                 conditionalFields: new ConditionalFields([
-                    'external' => ParamsMeta::wrap($this->externalFields()),
-                    'file' => ParamsMeta::wrap([
+                    'External' => ParamsMeta::wrap($this->externalFields()),
+                    'File' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'path',
                             type: FieldType::TEXT,
@@ -61,7 +61,7 @@ final class SessionHandlerDriverMeta
                             default: '/tmp/',
                         ),
                     ]),
-                    'hashtable' => ParamsMeta::wrap([
+                    'HashTable' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'track',
                             type: FieldType::BOOLEAN,
@@ -70,7 +70,7 @@ final class SessionHandlerDriverMeta
                             default: false,
                         ),
                     ]),
-                    'nosql' => ParamsMeta::wrap([
+                    'Nosql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::TEXT,
@@ -78,7 +78,7 @@ final class SessionHandlerDriverMeta
                             required: true,
                         ),
                     ]),
-                    'sql' => ParamsMeta::wrap([
+                    'Sql' => ParamsMeta::wrap([
                         new PropertyMetadata(
                             name: 'driverconfig',
                             type: FieldType::SWITCH,
@@ -111,6 +111,14 @@ final class SessionHandlerDriverMeta
                         ),
                     ]),
                 ]),
+                aliases: [
+                    'builtin' => 'Builtin',
+                    'external' => 'External',
+                    'file' => 'File',
+                    'hashtable' => 'HashTable',
+                    'nosql' => 'Nosql',
+                    'sql' => 'Sql',
+                ],
             ),
             new PropertyMetadata(
                 name: 'hashtable',
