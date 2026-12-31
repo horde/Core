@@ -33,10 +33,13 @@ use JsonSerializable;
  */
 class PropertyMetadata implements JsonSerializable
 {
+    public readonly ?ConditionalFields $conditionalFields;
+
     /**
      * @param array<string, mixed> $options Available options for ENUM/MULTI_ENUM types
      * @param array<ValidationRule> $validationRules Custom validation rules
      * @param array<PropertyMetadata> $objectFields Fields for OBJECT values
+     * @param array<string, string> $aliases Alternative values mapped to canonical values
      */
     public function __construct(
         public readonly string $name,
@@ -45,16 +48,28 @@ class PropertyMetadata implements JsonSerializable
         public readonly bool $required = false,
         public readonly mixed $default = null,
         public readonly array $options = [],
-        public readonly ?ConditionalFields $conditionalFields = null,
+        ?ConditionalFields $conditionalFields = null,
         public readonly array $validationRules = [],
         public readonly array $objectFields = [],
-    ) {}
+        public readonly array $aliases = [],
+    ) {
+        $this->conditionalFields = $conditionalFields?->withAliases($aliases);
+    }
+
+    public function normalizeValue(mixed $value): mixed
+    {
+        if ($this->type === FieldType::MULTI_ENUM && is_array($value)) {
+            return array_map(fn ($item) => is_string($item) ? ($this->aliases[$item] ?? $item) : $item, $value);
+        }
+        return is_string($value) ? ($this->aliases[$value] ?? $value) : $value;
+    }
 
     /**
      * Validate a value against this property's metadata.
      */
     public function validate(mixed $value): ValidationResult
     {
+        $value = $this->normalizeValue($value);
         $errors = [];
 
         // Check if required field is missing
@@ -228,6 +243,9 @@ class PropertyMetadata implements JsonSerializable
 
         if ($this->conditionalFields !== null) {
             $data['conditionalFields'] = $this->conditionalFields;
+        }
+        if ($this->aliases !== []) {
+            $data['aliases'] = $this->aliases;
         }
         if ($this->objectFields !== []) {
             $data['fields'] = $this->objectFields;

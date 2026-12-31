@@ -425,6 +425,9 @@ class Horde_Config
                 if (!$wasset) {
                     $val = $configitem['default'] ?? null;
                 }
+                if (is_string($val)) {
+                    $val = $configitem['aliases'][$val] ?? $val;
+                }
                 if (isset($configitem['switch'][$val])) {
                     $value = $val;
                     if ($quote && $value != 'true' && $value != 'false') {
@@ -440,6 +443,9 @@ class Horde_Config
 
                     $val = $configitem['default'] ?? null;
                 }
+                if (is_string($val)) {
+                    $val = $configitem['aliases'][$val] ?? $val;
+                }
 
                 $type = $configitem['_type'];
                 switch ($type) {
@@ -447,6 +453,7 @@ class Horde_Config
                         if (is_array($val)) {
                             $encvals = [];
                             foreach ($val as $v) {
+                                $v = $configitem['aliases'][$v] ?? $v;
                                 $encvals[] = $this->_quote($v);
                             }
                             $arrayval = "'" . implode('\', \'', $encvals) . "'";
@@ -573,9 +580,14 @@ class Horde_Config
 
                 case 'configswitch':
                     $values = $this->_getSwitchValues($node, $ctx) ?? '';
+                    $aliases = $this->_getValueAliases($node, 'case');
                     [$default, $isDefault] = $quote
                         ? $this->__default($curctx, $this->_getNodeOnlyText($node))
                         : $this->__defaultRaw($curctx, $this->_getNodeOnlyText($node));
+
+                    if (is_string($default)) {
+                        $default = $aliases[$default] ?? $default;
+                    }
 
                     if ($default === '') {
                         $default = key($values);
@@ -588,6 +600,7 @@ class Horde_Config
                     $conf[$name] = [
                         'desc' => $desc,
                         'switch' => $values,
+                        'aliases' => $aliases,
                         'default' => $default,
                         'is_default' => $isDefault,
                         'quote' => $quote,
@@ -596,9 +609,14 @@ class Horde_Config
 
                 case 'configenum':
                     $values = $this->_getEnumValues($node);
+                    $aliases = $this->_getValueAliases($node, 'value');
                     [$default, $isDefault] = $quote
                         ? $this->__default($curctx, $this->_getNodeOnlyText($node))
                         : $this->__defaultRaw($curctx, $this->_getNodeOnlyText($node));
+
+                    if (is_string($default)) {
+                        $default = $aliases[$default] ?? $default;
+                    }
 
                     if ($default === '') {
                         $default = key($values);
@@ -613,6 +631,7 @@ class Horde_Config
                         'required' => $required,
                         'quote' => $quote,
                         'values' => $values,
+                        'aliases' => $aliases,
                         'desc' => $desc,
                         'default' => $default,
                         'is_default' => $isDefault,
@@ -645,11 +664,14 @@ class Horde_Config
                         $default = [];
                     }
                     [$default, $isDefault] = $this->__default($curctx, $default);
+                    $aliases = $this->_getValueAliases($node, 'value');
+                    $default = array_map(static fn ($value) => $aliases[$value] ?? $value, $default);
 
                     $conf[$name] = [
                         '_type' => 'multienum',
                         'required' => $required,
                         'values' => $this->_getEnumValues($node),
+                        'aliases' => $aliases,
                         'desc' => $desc,
                         'default' => Horde_Array::valuesToKeys($default),
                         'is_default' => $isDefault,
@@ -1965,6 +1987,23 @@ class Horde_Config
         }
 
         return $values;
+    }
+
+    protected function _getValueAliases(DOMNode $node, string $type): array
+    {
+        $xpath = new DOMXPath($node->ownerDocument);
+        $nodes = $xpath->query($type === 'case' ? './case[@aliases]' : './values/value[@aliases]', $node);
+        $aliases = [];
+        foreach ($nodes as $option) {
+            $canonical = $type === 'case' ? $option->getAttribute('name') : $option->textContent;
+            foreach (explode(',', $option->getAttribute('aliases')) as $alias) {
+                $alias = trim($alias);
+                if ($alias !== '') {
+                    $aliases[$alias] = $canonical;
+                }
+            }
+        }
+        return $aliases;
     }
 
     /**

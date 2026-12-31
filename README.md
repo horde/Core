@@ -78,6 +78,10 @@ The core package requires proper configuration of the registry system. Main conf
 - `config/registry.d/*.php` (additional configurations)
 - `config/registry.local.php` (local overrides)
 
+The config XML allows declaring aliases for `<value>` or `<case>`
+elements using `aliases="old,other"`. The OO equivalent is
+`PropertyMetadata(aliases: ['old' => 'canonical'])`. The config editor uses the primary value for an alias in validation and in the form.
+
 ## Requirements
 
 - PHP 7.0 or later

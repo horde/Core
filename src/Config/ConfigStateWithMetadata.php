@@ -121,6 +121,8 @@ class ConfigStateWithMetadata extends State
             description: $field['description'] ?? '',
             required: $field['required'] ?? false,
             default: $field['default'] ?? null,
+            options: $field['options'] ?? [],
+            aliases: $field['aliases'] ?? [],
         );
     }
 }

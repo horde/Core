@@ -58,7 +58,7 @@ class ConfigSchema implements JsonSerializable
             $values = [];
             foreach ($section->getFields() as $field) {
                 if ($field->default !== null) {
-                    $values[$field->name] = $field->default;
+                    $values[$field->name] = $field->normalizeValue($field->default);
                 } elseif ($field->type === \Horde\Core\Config\Metadata\FieldType::OBJECT) {
                     $values[$field->name] = $this->defaultObject($field->objectFields);
                 }
@@ -74,7 +74,7 @@ class ConfigSchema implements JsonSerializable
         $values = [];
         foreach ($fields as $field) {
             if ($field->default !== null) {
-                $values[$field->name] = $field->default;
+                $values[$field->name] = $field->normalizeValue($field->default);
             } elseif ($field->type === \Horde\Core\Config\Metadata\FieldType::OBJECT) {
                 $values[$field->name] = $this->defaultObject($field->objectFields);
             }

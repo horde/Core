@@ -86,6 +86,10 @@ class Horde_Config_Form extends Horde_Form
                 $this->setSection($configitem['tab'], $configitem['desc']);
             } elseif (isset($configitem['switch'])) {
                 $selected = $this->_vars->getExists($varname, $wasset);
+                if (is_string($selected) && isset($configitem['aliases'][$selected])) {
+                    $selected = $configitem['aliases'][$selected];
+                    $this->_vars->set($varname, $selected);
+                }
                 $var_params = [];
                 $select_option = true;
                 if (is_bool($configitem['default'])) {
@@ -119,6 +123,21 @@ class Horde_Config_Form extends Horde_Form
             } elseif (isset($configitem['_type'])) {
                 $required = (isset($configitem['required'])) ? $configitem['required'] : true;
                 $type = $configitem['_type'];
+                if ($type === 'enum') {
+                    $selected = $this->_vars->getExists($varname, $wasset);
+                    if ($wasset && is_string($selected) && isset($configitem['aliases'][$selected])) {
+                        $this->_vars->set($varname, $configitem['aliases'][$selected]);
+                    }
+                } elseif ($type === 'multienum') {
+                    $selected = $this->_vars->getExists($varname, $wasset);
+                    if ($wasset && is_array($selected)) {
+                        $aliases = $configitem['aliases'] ?? [];
+                        $this->_vars->set($varname, array_map(
+                            static fn ($value) => $aliases[$value] ?? $value,
+                            $selected
+                        ));
+                    }
+                }
 
                 if (($type == 'header') || ($type == 'description')) {
                     $required = false;

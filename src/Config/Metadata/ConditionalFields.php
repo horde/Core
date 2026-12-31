@@ -38,7 +38,13 @@ class ConditionalFields implements JsonSerializable
      */
     public function __construct(
         private readonly array $cases = [],
+        private readonly array $aliases = [],
     ) {}
+
+    public function withAliases(array $aliases): self
+    {
+        return new self($this->cases, $aliases + $this->aliases);
+    }
 
     /**
      * Get fields for a specific case value.
@@ -47,7 +53,7 @@ class ConditionalFields implements JsonSerializable
      */
     public function getFieldsForCase(string $caseValue): array
     {
-        return $this->cases[$caseValue] ?? [];
+        return $this->cases[$this->aliases[$caseValue] ?? $caseValue] ?? [];
     }
 
     /**
@@ -65,7 +71,7 @@ class ConditionalFields implements JsonSerializable
      */
     public function hasCase(string $caseValue): bool
     {
-        return isset($this->cases[$caseValue]);
+        return isset($this->cases[$this->aliases[$caseValue] ?? $caseValue]);
     }
 
     /**
