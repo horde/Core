@@ -84,7 +84,7 @@ class SqlAuthDriver implements DriverInterface
             new PropertyMetadata(
                 name: 'encryption',
                 type: FieldType::ENUM,
-                description: 'Password hashing algorithm',
+                description: 'Password hashing algorithm.',
                 required: false,
                 default: 'ssha',
                 options: [
@@ -95,13 +95,19 @@ class SqlAuthDriver implements DriverInterface
                     'crypt-md5' => 'Crypt MD5',
                     'crypt-sha256' => 'Crypt SHA-256',
                     'crypt-sha512' => 'Crypt SHA-512',
+                    'joomla-md5' => 'Joomla MD5',
                     'md5-base64' => 'MD5 Base64',
                     'md5-hex' => 'MD5 Hex',
+                    'mysql' => 'MySQL',
                     'plain' => 'Plain Text',
                     'sha' => 'SHA',
+                    'sha1' => 'SHA-1',
+                    'sha256' => 'Salted SHA-256',
                     'smd5' => 'SMD5',
                     'ssha' => 'SSHA',
+                    'ssha256' => 'Salted SHA-256 (SSHA256)',
                 ],
+                aliases: ['bcrypt' => 'crypt-blowfish'],
             ),
             new PropertyMetadata(
                 name: 'soft_expiration_field',
