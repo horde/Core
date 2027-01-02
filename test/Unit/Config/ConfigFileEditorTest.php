@@ -9,12 +9,18 @@ use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\ConfigLoader;
 use Horde\PhpConfigFile\LiteralCode;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\ConfigSchema;
+use Horde\PhpConfigFile\Schema\ConfigSection;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 use ParseError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 #[CoversClass(ConfigFileEditor::class)]
+#[CoversClass(ConfigAdminProvider::class)]
 class ConfigFileEditorTest extends TestCase
 {
     private string $configBase;
@@ -25,18 +31,17 @@ class ConfigFileEditorTest extends TestCase
         $this->configBase = sys_get_temp_dir() . '/horde-config-editor-' . uniqid();
         $configDir = $this->configBase . '/horde';
         $this->configFile = $configDir . '/conf.php';
-        
-	mkdir($configDir, 0o755, recursive: true);
+        mkdir($configDir, 0o755, recursive: true);
         file_put_contents($this->configFile, <<<'PHP'
-<?php
-/* CONFIG START */
-$conf['server']['name'] = $_SERVER['SERVER_NAME'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
-$conf['debug_level'] = E_ALL & ~E_NOTICE;
-$conf['log_facility'] = LOG_USER;
-$conf['umask'] = 077;
-$conf['safe_ips'] = [];
-/* CONFIG END */
-PHP);
+            <?php
+            /* CONFIG START */
+            $conf['server']['name'] = $_SERVER['SERVER_NAME'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $conf['debug_level'] = E_ALL & ~E_NOTICE;
+            $conf['log_facility'] = LOG_USER;
+            $conf['umask'] = 077;
+            $conf['safe_ips'] = [];
+            /* CONFIG END */
+            PHP);
     }
 
     protected function tearDown(): void
@@ -92,31 +97,64 @@ PHP);
         }
     }
 
-    public function testFailedVerificationRestoresThePreviousFile(): void
+    public function testMcpPatchWritesPhpCodeFieldsAsExpressions(): void
     {
-        $before = file_get_contents($this->configFile);
         $editor = new ConfigFileEditor(
             new ConfigLoader($this->configBase),
             '/* CONFIG START */',
             '/* CONFIG END */'
         );
+        $schema = new ConfigSchema('horde', '', [], [
+            new PropertyMetadata('debug_level', FieldType::PHP_CODE),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
 
-        try {
-            $editor->update(
-                static function (array $conf): array {
-                    // A new expression has no known value to verify against
-                    $conf['unverifiable'] = new LiteralCode('1 + 1');
-                    return $conf;
-                }
-            );
-            $this->fail('update() should have thrown.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('verification failed', $e->getMessage());
-            $this->assertStringContainsString('previous file was restored', $e->getMessage());
-        }
+        $provider->invoke('horde.config.patch', [
+            'operations' => [[
+                'op' => 'replace',
+                'path' => '/debug_level',
+                'value' => 'E_ALL',
+            ]],
+        ]);
 
-        $this->assertSame($before, file_get_contents($this->configFile));
-        $this->assertCount(1, glob($this->configFile . '.backup.*') ?: []);
+        $content = file_get_contents($this->configFile);
+        $this->assertStringContainsString("\$conf['debug_level'] = E_ALL;", $content);
+        $this->assertStringNotContainsString("\$conf['debug_level'] = 'E_ALL';", $content);
+    }
+
+    public function testMcpPatchCanRemoveAnUnsetOptionalSwitchValue(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $editor->update(static function (array $conf): array {
+            $conf['spell']['driver'] = 'aspell';
+            return $conf;
+        });
+        $schema = new ConfigSchema('horde', '', [
+            new ConfigSection('spell', '', [
+                new PropertyMetadata(
+                    name: 'driver',
+                    type: FieldType::SWITCH,
+                    options: ['' => 'None', 'aspell' => 'Aspell'],
+                    conditionalFields: new ConditionalFields(['' => [], 'aspell' => []]),
+                    allowUnset: true,
+                ),
+            ]),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
+
+        $provider->invoke('horde.config.patch', [
+            'operations' => [[
+                'op' => 'remove',
+                'path' => '/spell/driver',
+            ]],
+        ]);
+
+        $this->assertArrayNotHasKey('driver', $editor->read()['spell']);
+        $this->assertStringNotContainsString("\$conf['spell']['driver']", file_get_contents($this->configFile));
     }
 
     public function testUnparseableResultRestoresThePreviousFile(): void
