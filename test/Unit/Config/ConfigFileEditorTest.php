@@ -144,6 +144,38 @@ class ConfigFileEditorTest extends TestCase
         ]);
     }
 
+    public function testMcpProviderForAnotherAppEditsOnlyThatAppsConfig(): void
+    {
+        mkdir($this->configBase . '/passwd');
+        $appFile = $this->configBase . '/passwd/conf.php';
+        file_put_contents($appFile, "<?php\n/* CONFIG START */\n\$conf['user']['change'] = true;\n/* CONFIG END */\n");
+        $hordeConfig = file_get_contents($this->configFile);
+
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $schema = new ConfigSchema('passwd', '', [
+            new ConfigSection('user', fields: [new PropertyMetadata('change', FieldType::BOOLEAN)]),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema, app: 'passwd');
+
+        try {
+            $this->assertFalse($provider->hasMethod('horde.config.patch'));
+            $this->assertFalse($provider->hasMethod('passwd.config.set_cookie_domain'));
+            $provider->invoke('passwd.config.patch', [
+                'operations' => [['op' => 'replace', 'path' => '/user/change', 'value' => false]],
+            ]);
+
+            $this->assertFalse($provider->invoke('passwd.config.get', [])->value['user']['change']);
+            $this->assertSame($hordeConfig, file_get_contents($this->configFile));
+        } finally {
+            array_map('unlink', glob($this->configBase . '/passwd/*'));
+            rmdir($this->configBase . '/passwd');
+        }
+    }
+
     public function testMcpPatchWritesPhpCodeFieldsAsExpressions(): void
     {
         $editor = new ConfigFileEditor(

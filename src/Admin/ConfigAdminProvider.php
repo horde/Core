@@ -24,6 +24,9 @@ use InvalidArgumentException;
 
 /**
  * MCP tool provider for manipulating horde base app and other app's config
+ *
+ * Each instance serves one app under "<app>.config.*". Activation, session
+ * handler and cookie domain tools belong to the horde instance only.
  */
 final class ConfigAdminProvider implements ApiProvider, MethodInvoker
 {
@@ -34,36 +37,50 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         private readonly ?LegacyConfigActivator $activator = null,
         private readonly ?SchemaConfigActivator $schemaActivator = null,
         private readonly ?OptionProvider $optionProvider = null,
+        private readonly string $app = 'horde',
     ) {
     }
 
     public function hasMethod(string $method, ?ApiCallContext $context = null): bool
     {
-        return in_array($method, [
-            'horde.config.get',
-            'horde.configschema.get',
-            'horde.config.validate',
-            'horde.config.patch',
-            'horde.config.activate',
-            'horde.config.set_sessionhandler',
-            'horde.config.set_cookie_domain',
-        ], true);
+        return $this->operation($method) !== null;
+    }
+
+    /** The part of a method name following this instance's app, if served */
+    private function operation(string $method): ?string
+    {
+        foreach ($this->operations() as $operation) {
+            if ($method === "{$this->app}.{$operation}") {
+                return $operation;
+            }
+        }
+        return null;
+    }
+
+    /** @return list<string> */
+    private function operations(): array
+    {
+        $operations = ['config.get', 'configschema.get', 'config.validate', 'config.patch'];
+        if ($this->app === 'horde') {
+            array_push($operations, 'config.activate', 'config.set_sessionhandler', 'config.set_cookie_domain');
+        }
+        return $operations;
     }
 
     public function getMethodDescriptor(string $method, ?ApiCallContext $context = null): ?MethodDescriptor
     {
-        return match ($method) {
-            'horde.config.get' => new MethodDescriptor(
+        return match ($this->operation($method)) {
+            'config.get' => new MethodDescriptor(
                 $method,
-                'Read the current Horde configuration values used by the configuration tools',
+                "Read the current {$this->app} configuration values used by the configuration tools",
                 inputSchema: ['type' => 'object', 'additionalProperties' => false],
             ),
-            'horde.configschema.get' => new MethodDescriptor(
+            'configschema.get' => new MethodDescriptor(
                 $method,
                 'Read the application configuration schema',
                 inputSchema: ['type' => 'object', 'additionalProperties' => false],
             ),
-            'horde.config.validate' => new MethodDescriptor(
+            'config.validate' => new MethodDescriptor(
                 $method,
                 'Validate configuration without writing it',
                 inputSchema: [
@@ -73,7 +90,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                     'additionalProperties' => false,
                 ],
             ),
-            'horde.config.patch' => new MethodDescriptor(
+            'config.patch' => new MethodDescriptor(
                 $method,
                 'Apply and validate a JSON path configuration patch.',
                 inputSchema: [
@@ -88,7 +105,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                     'additionalProperties' => false,
                 ],
             ),
-            'horde.config.activate' => new MethodDescriptor(
+            'config.activate' => new MethodDescriptor(
                 $method,
                 'Create an application configuration from its available provider',
                 inputSchema: [
@@ -101,7 +118,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                     'additionalProperties' => false,
                 ],
             ),
-            'horde.config.set_sessionhandler' => new MethodDescriptor(
+            'config.set_sessionhandler' => new MethodDescriptor(
                 $method,
                 'Select and configure the Horde session handler',
                 inputSchema: [
@@ -115,7 +132,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                     'additionalProperties' => false,
                 ],
             ),
-            'horde.config.set_cookie_domain' => new MethodDescriptor(
+            'config.set_cookie_domain' => new MethodDescriptor(
                 $method,
                 'Set the Horde session cookie domain',
                 inputSchema: [
@@ -131,15 +148,10 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
 
     public function listMethods(?ApiCallContext $context = null): array
     {
-        return array_values(array_filter([
-            $this->getMethodDescriptor('horde.config.get', $context),
-            $this->getMethodDescriptor('horde.configschema.get', $context),
-            $this->getMethodDescriptor('horde.config.validate', $context),
-            $this->getMethodDescriptor('horde.config.patch', $context),
-            $this->getMethodDescriptor('horde.config.activate', $context),
-            $this->getMethodDescriptor('horde.config.set_sessionhandler', $context),
-            $this->getMethodDescriptor('horde.config.set_cookie_domain', $context),
-        ]));
+        return array_map(
+            fn (string $operation) => $this->getMethodDescriptor("{$this->app}.{$operation}", $context),
+            $this->operations(),
+        );
     }
 
     public function invoke(string $method, array $params, ?ApiCallContext $context = null): Result
@@ -147,21 +159,21 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         // The RPC transport decodes nested JSON objects as stdClass
         $params = $this->normalizeValue($params);
 
-        return match ($method) {
-            'horde.config.get' => new Result($this->get()),
-            'horde.configschema.get' => new Result($this->getSchema()),
-            'horde.config.validate' => new Result($this->validate($params)),
-            'horde.config.patch' => new Result($this->patch($params)),
-            'horde.config.activate' => new Result($this->activate($params)),
-            'horde.config.set_sessionhandler' => new Result($this->setSessionHandler($params)),
-            'horde.config.set_cookie_domain' => new Result($this->setCookieDomain($params)),
+        return match ($this->operation($method)) {
+            'config.get' => new Result($this->get()),
+            'configschema.get' => new Result($this->getSchema()),
+            'config.validate' => new Result($this->validate($params)),
+            'config.patch' => new Result($this->patch($params)),
+            'config.activate' => new Result($this->activate($params)),
+            'config.set_sessionhandler' => new Result($this->setSessionHandler($params)),
+            'config.set_cookie_domain' => new Result($this->setCookieDomain($params)),
             default => throw new InvalidArgumentException("Unknown configuration method: {$method}"),
         };
     }
 
     private function get(): array
     {
-        return $this->editor->read();
+        return $this->editor->read($this->app);
     }
 
     private function getSchema(): array
@@ -215,7 +227,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                 throw new InvalidArgumentException(implode('; ', $newErrors));
             }
             return $conf;
-        });
+        }, $this->app);
 
         return ['config' => $updated, 'outside_schema' => array_values(array_unique($outside))];
     }

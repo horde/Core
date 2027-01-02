@@ -31,11 +31,7 @@ final class SchemaConfigActivator
             throw new RuntimeException("No modern configuration schema is registered for '{$app}'.");
         }
 
-        $class = $this->schemaClass($app);
-        $schema = $this->injector->get($class);
-        if (!$schema instanceof ConfigSchema) {
-            throw new RuntimeException("Configuration schema {$class} is not a ConfigSchema.");
-        }
+        $schema = $this->schema($app);
 
         $configDir = (defined('HORDE_CONFIG_BASE') ? HORDE_CONFIG_BASE : sys_get_temp_dir())
             . DIRECTORY_SEPARATOR . $app;
@@ -62,6 +58,16 @@ final class SchemaConfigActivator
         chmod($targetFile, 0o600);
 
         return ['app' => $app, 'path' => $targetFile, 'source' => 'schema', 'created' => true];
+    }
+
+    public function schema(string $app): ConfigSchema
+    {
+        $class = $this->schemaClass($app);
+        $schema = $this->injector->get($class);
+        if (!$schema instanceof ConfigSchema) {
+            throw new RuntimeException("Configuration schema {$class} is not a ConfigSchema.");
+        }
+        return $schema;
     }
 
     private function schemaClass(string $app): string
