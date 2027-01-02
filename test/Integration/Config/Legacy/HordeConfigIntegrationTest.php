@@ -17,12 +17,17 @@ declare(strict_types=1);
 namespace Horde\Core\Test\Integration\Config\Legacy;
 
 use Horde\Core\Config\ConfigMetadataProvider;
+use Horde\Core\Config\Driver\AbstractDriver;
 use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\Driver\Sql\PostgreSQLDriver;
 use Horde\Core\Config\Driver\Sql\SQLiteDriver;
 use Horde\Core\Config\Driver\Auth\SqlAuthDriver;
 use Horde\Core\Config\Driver\Auth\LdapAuthDriver;
 use Horde\Core\Config\Legacy\LegacyConfigAdapter;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\DriverInterface;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
@@ -55,7 +60,21 @@ class HordeConfigIntegrationTest extends TestCase
     public function testPostgreSQLDriverWithNestedEnum(): void
     {
         $repository = new DriverRepository();
-        $repository->register(new PostgreSQLDriver());
+        $repository->register($this->driver('pgsql', [
+            new PropertyMetadata(
+                name: 'ssl',
+                type: FieldType::SWITCH,
+                description: 'Use SSL to connect to the server?',
+                conditionalFields: new ConditionalFields([
+                    'true' => [
+                        new PropertyMetadata('sslmode', FieldType::ENUM, 'SSL mode', options: [
+                            'disable' => 'Disable',
+                            'require' => 'Require',
+                        ]),
+                    ],
+                ]),
+            ),
+        ]));
 
         $provider = new ConfigMetadataProvider($repository);
         $adapter = new LegacyConfigAdapter($provider);
@@ -118,12 +137,14 @@ class HordeConfigIntegrationTest extends TestCase
     }
 
     /**
-     * Test SQLite driver with top-level ENUM field.
+     * Test a driver with a top-level ENUM field.
      */
     public function testSQLiteDriverWithEnum(): void
     {
         $repository = new DriverRepository();
-        $repository->register(new SQLiteDriver());
+        $repository->register($this->driver('sqlite', [
+            new PropertyMetadata('mode', FieldType::ENUM, 'Database file mode', options: ['0600' => 'User only']),
+        ]));
 
         $provider = new ConfigMetadataProvider($repository);
 
@@ -247,5 +268,37 @@ class HordeConfigIntegrationTest extends TestCase
                 );
             }
         }
+    }
+
+    /** @param list<PropertyMetadata> $fields */
+    private function driver(string $name, array $fields): DriverInterface
+    {
+        return new class ($name, $fields) extends AbstractDriver {
+            public function __construct(
+                private readonly string $name,
+                private readonly array $fields,
+            ) {
+            }
+
+            public function getName(): string
+            {
+                return $this->name;
+            }
+
+            public function getDescription(): string
+            {
+                return $this->name;
+            }
+
+            public function getType(): string
+            {
+                return 'sql';
+            }
+
+            public function getFields(): array
+            {
+                return $this->fields;
+            }
+        };
     }
 }

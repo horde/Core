@@ -19,6 +19,20 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Vhost::class)]
 class VhostTest extends TestCase
 {
+    private array $server;
+
+    protected function setUp(): void
+    {
+        // Other tests may leave a hostname behind, PhpConfigFile sets one on CLI
+        $this->server = $_SERVER;
+        unset($_SERVER['SERVER_NAME'], $_SERVER['HTTP_HOST']);
+    }
+
+    protected function tearDown(): void
+    {
+        $_SERVER = $this->server;
+    }
+
     public function testExplicitHostname(): void
     {
         $vhost = new Vhost('example.com');
@@ -29,72 +43,30 @@ class VhostTest extends TestCase
 
     public function testNullHostname(): void
     {
-        // Save original $_SERVER values
-        $originalServerName = $_SERVER['SERVER_NAME'] ?? null;
-        $originalHttpHost = $_SERVER['HTTP_HOST'] ?? null;
-
-        // Clear $_SERVER
-        unset($_SERVER['SERVER_NAME']);
-        unset($_SERVER['HTTP_HOST']);
-
         $vhost = new Vhost(null);
 
         $this->assertNull($vhost->getHostname());
         $this->assertFalse($vhost->isAvailable());
-
-        // Restore $_SERVER
-        if ($originalServerName !== null) {
-            $_SERVER['SERVER_NAME'] = $originalServerName;
-        }
-        if ($originalHttpHost !== null) {
-            $_SERVER['HTTP_HOST'] = $originalHttpHost;
-        }
     }
 
     public function testAutoDetectServerName(): void
     {
-        // Save original
-        $originalServerName = $_SERVER['SERVER_NAME'] ?? null;
-
         $_SERVER['SERVER_NAME'] = 'mail.example.com';
 
         $vhost = new Vhost(null);
 
         $this->assertEquals('mail.example.com', $vhost->getHostname());
         $this->assertTrue($vhost->isAvailable());
-
-        // Restore
-        if ($originalServerName !== null) {
-            $_SERVER['SERVER_NAME'] = $originalServerName;
-        } else {
-            unset($_SERVER['SERVER_NAME']);
-        }
     }
 
     public function testAutoDetectHttpHost(): void
     {
-        // Save original
-        $originalServerName = $_SERVER['SERVER_NAME'] ?? null;
-        $originalHttpHost = $_SERVER['HTTP_HOST'] ?? null;
-
-        // Clear SERVER_NAME, set HTTP_HOST
-        unset($_SERVER['SERVER_NAME']);
         $_SERVER['HTTP_HOST'] = 'web.example.com';
 
         $vhost = new Vhost(null);
 
         $this->assertEquals('web.example.com', $vhost->getHostname());
         $this->assertTrue($vhost->isAvailable());
-
-        // Restore
-        if ($originalServerName !== null) {
-            $_SERVER['SERVER_NAME'] = $originalServerName;
-        }
-        if ($originalHttpHost !== null) {
-            $_SERVER['HTTP_HOST'] = $originalHttpHost;
-        } else {
-            unset($_SERVER['HTTP_HOST']);
-        }
     }
 
     public function testGetVhostFilename(): void

@@ -17,7 +17,7 @@ declare(strict_types=1);
 namespace Horde\Core\Test\Integration\Config\Driver;
 
 use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\PropertyMetadata;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -137,7 +137,7 @@ class AllDriversInstantiationTest extends TestCase
 
             // Extract namespace and class name
             if (preg_match('/namespace ([^;]+);/', $content, $nsMatch)
-                && preg_match('/class (\w+)\s+implements\s+DriverInterface/', $content, $clsMatch)
+                && preg_match('/^(?:final\s+)?class (\w+)\s+(?:extends\s+\w*(?:Abstract|MockGroup)\w*Driver|implements\s+DriverInterface)/m', $content, $clsMatch)
             ) {
                 $classes[] = $nsMatch[1] . '\\' . $clsMatch[1];
             }

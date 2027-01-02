@@ -101,7 +101,7 @@ class ConfigMetadataProviderTest extends TestCase
     {
         $config = [
             'username' => 'testuser',
-            // Missing: protocol, database, charset
+            // Missing: database. protocol and charset have defaults
         ];
 
         $result = $this->provider->validateConfig('sql', 'mysql', $config);
@@ -112,9 +112,7 @@ class ConfigMetadataProviderTest extends TestCase
 
         // Check for specific missing fields
         $errorText = implode(' ', $errors);
-        $this->assertStringContainsString('protocol', $errorText);
         $this->assertStringContainsString('database', $errorText);
-        $this->assertStringContainsString('charset', $errorText);
     }
 
     public function testExportSchema(): void

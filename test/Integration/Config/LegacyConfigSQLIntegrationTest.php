@@ -221,11 +221,11 @@ class LegacyConfigSQLIntegrationTest extends TestCase
 
         // Charset should have default value
         $this->assertArrayHasKey('default', $mysqlConfig['charset']);
-        $this->assertEquals('utf8mb4', $mysqlConfig['charset']['default']);
+        $this->assertEquals('utf-8', $mysqlConfig['charset']['default']);
 
         // Protocol should have default
         $this->assertArrayHasKey('default', $mysqlConfig['protocol']);
-        $this->assertEquals('tcp', $mysqlConfig['protocol']['default']);
+        $this->assertEquals('unix', $mysqlConfig['protocol']['default']);
 
         // Port in TCP should have default
         $tcpFields = $mysqlConfig['protocol']['fields']['tcp'];

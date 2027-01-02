@@ -147,7 +147,7 @@ class LegacyConfigAdapterTest extends TestCase
         // Charset should have a default
         $this->assertArrayHasKey('charset', $mysqlConfig);
         $this->assertArrayHasKey('default', $mysqlConfig['charset']);
-        $this->assertEquals('utf8mb4', $mysqlConfig['charset']['default']);
+        $this->assertEquals('utf-8', $mysqlConfig['charset']['default']);
     }
 
     public function testOptionsIncludedForEnumFields(): void

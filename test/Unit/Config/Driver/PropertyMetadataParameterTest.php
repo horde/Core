@@ -191,7 +191,7 @@ class PropertyMetadataParameterTest extends TestCase
 
             // Extract namespace and class name
             if (preg_match('/namespace ([^;]+);/', $content, $nsMatch)
-                && preg_match('/class (\w+)\s+implements\s+DriverInterface/', $content, $clsMatch)
+                && preg_match('/^(?:final\s+)?class (\w+)\s+(?:extends\s+\w*(?:Abstract|MockGroup)\w*Driver|implements\s+DriverInterface)/m', $content, $clsMatch)
             ) {
                 $classes[] = $nsMatch[1] . '\\' . $clsMatch[1];
             }

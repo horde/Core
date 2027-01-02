@@ -97,6 +97,53 @@ class ConfigFileEditorTest extends TestCase
         }
     }
 
+    public function testMcpAcceptsNestedObjectsAsDecodedByTheTransport(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $schema = new ConfigSchema('horde', '', [], [
+            new PropertyMetadata('debug_level', FieldType::INTEGER),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
+
+        $result = $provider->invoke('horde.config.validate', [
+            'config' => json_decode('{"debug_level": 1, "nested": {"a": {}}}'),
+        ]);
+        $this->assertTrue($result->value['valid']);
+
+        $provider->invoke('horde.config.set_sessionhandler', [
+            'type' => 'File',
+            'params' => json_decode('{"path": "/tmp"}'),
+        ]);
+        $this->assertSame(['path' => '/tmp'], $editor->read()['sessionhandler']['params']);
+    }
+
+    public function testMcpReplaceAddsOnlyUnsetKeysKnownToTheSchema(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $schema = new ConfigSchema('horde', '', [
+            new ConfigSection('sql', fields: [new PropertyMetadata('port', FieldType::INTEGER)]),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
+
+        $provider->invoke('horde.config.patch', [
+            'operations' => [['op' => 'replace', 'path' => '/sql/port', 'value' => 5432]],
+        ]);
+        $this->assertSame(5432, $editor->read()['sql']['port']);
+
+        $this->expectExceptionMessage('Configuration path does not exist: /sql/prot');
+        $provider->invoke('horde.config.patch', [
+            'operations' => [['op' => 'replace', 'path' => '/sql/prot', 'value' => 5432]],
+        ]);
+    }
+
     public function testMcpPatchWritesPhpCodeFieldsAsExpressions(): void
     {
         $editor = new ConfigFileEditor(
@@ -155,6 +202,91 @@ class ConfigFileEditorTest extends TestCase
 
         $this->assertArrayNotHasKey('driver', $editor->read()['spell']);
         $this->assertStringNotContainsString("\$conf['spell']['driver']", file_get_contents($this->configFile));
+    }
+
+    public function testMcpPatchHonorsNativeBooleanMetadata(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $schema = new ConfigSchema('horde', '', [], [
+            new PropertyMetadata('driver', FieldType::SWITCH, nativeBooleans: true),
+            new PropertyMetadata('label', FieldType::TEXT),
+            new PropertyMetadata('mode', FieldType::INTEGER, options: [0 => 'Off', 2 => 'Detect']),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
+
+        $provider->invoke('horde.config.patch', [
+            'operations' => [
+                ['op' => 'add', 'path' => '/driver', 'value' => 'false'],
+                ['op' => 'add', 'path' => '/label', 'value' => 'false'],
+                ['op' => 'add', 'path' => '/mode', 'value' => '2'],
+            ],
+        ]);
+
+        $this->assertFalse($editor->read()['driver']);
+        $this->assertSame('false', $editor->read()['label']);
+        $this->assertSame(2, $editor->read()['mode']);
+        $content = file_get_contents($this->configFile);
+        $this->assertStringContainsString("\$conf['driver'] = false;", $content);
+        $this->assertStringContainsString("\$conf['label'] = 'false';", $content);
+        $this->assertStringContainsString("\$conf['mode'] = 2;", $content);
+    }
+
+    public function testMcpPatchUsesTheFieldOfTheSelectionInOrder(): void
+    {
+        $editor = new ConfigFileEditor(
+            new ConfigLoader($this->configBase),
+            '/* CONFIG START */',
+            '/* CONFIG END */'
+        );
+        $schema = new ConfigSchema('horde', '', [
+            new ConfigSection('log', '', [
+                new PropertyMetadata(
+                    name: 'type',
+                    type: FieldType::SWITCH,
+                    default: 'file',
+                    options: ['file' => 'File', 'syslog' => 'Syslog'],
+                    conditionalFields: new ConditionalFields([
+                        'file' => [
+                            new PropertyMetadata('name', FieldType::TEXT),
+                            new PropertyMetadata('level', FieldType::ENUM, options: ['a' => 'A']),
+                        ],
+                        'syslog' => [
+                            new PropertyMetadata('name', FieldType::PHP_CODE),
+                            new PropertyMetadata('level', FieldType::ENUM, options: ['b' => 'B']),
+                        ],
+                    ]),
+                ),
+            ]),
+        ]);
+        $provider = new ConfigAdminProvider($editor, new DriverRepository(), $schema);
+
+        $result = $provider->invoke('horde.config.patch', [
+            'operations' => [['op' => 'add', 'path' => '/log', 'value' => ['type' => 'file', 'name' => 'LOG_USER']]],
+        ])->value;
+
+        $this->assertSame([], $result['outside_schema']);
+        $this->assertSame('LOG_USER', $editor->read()['log']['name']);
+
+        $result = $provider->invoke('horde.config.patch', [
+            'operations' => [
+                ['op' => 'replace', 'path' => '/log/type', 'value' => 'syslog'],
+                ['op' => 'replace', 'path' => '/log/name', 'value' => 'LOG_USER'],
+                ['op' => 'add', 'path' => '/log/custom', 'value' => 'x'],
+                ['op' => 'add', 'path' => '/safe_ips/0', 'value' => '::1'],
+            ],
+        ])->value;
+
+        $this->assertSame(['/log/custom', '/safe_ips/0'], $result['outside_schema']);
+        $this->assertStringContainsString("\$conf['log']['name'] = LOG_USER;", file_get_contents($this->configFile));
+
+        $this->expectExceptionMessage("Property 'level' must be one of: b");
+        $provider->invoke('horde.config.patch', [
+            'operations' => [['op' => 'add', 'path' => '/log/level', 'value' => 'a']],
+        ]);
     }
 
     public function testUnparseableResultRestoresThePreviousFile(): void

@@ -179,7 +179,7 @@ class EnumValidationTest extends TestCase
                 $fields = self::extractAllFieldsRecursive($driver);
 
                 foreach ($fields as $field) {
-                    if ($field->type === FieldType::ENUM) {
+                    if ($field->type === FieldType::ENUM && $field->optionsSource === null) {
                         $key = basename(str_replace('\\', '/', $class)) . '::' . $field->name;
                         $enumFields[$key] = [
                             $class,
@@ -253,7 +253,7 @@ class EnumValidationTest extends TestCase
             $content = file_get_contents($file->getPathname());
 
             if (preg_match('/namespace ([^;]+);/', $content, $nsMatch)
-                && preg_match('/class (\w+)\s+implements\s+DriverInterface/', $content, $clsMatch)
+                && preg_match('/^(?:final\s+)?class (\w+)\s+(?:extends\s+\w*(?:Abstract|MockGroup)\w*Driver|implements\s+DriverInterface)/m', $content, $clsMatch)
             ) {
                 $classes[] = $nsMatch[1] . '\\' . $clsMatch[1];
             }

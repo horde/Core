@@ -113,7 +113,7 @@ class CompleteLegacyFormatTest extends TestCase
             }
 
             // CRITICAL: ENUM fields must have 'values'
-            if ($field->type === FieldType::ENUM) {
+            if ($field->type === FieldType::ENUM && $field->optionsSource === null) {
                 if (!isset($legacyField['values'])) {
                     $violations[] = [
                         'field_path' => $fieldPath,
@@ -264,7 +264,7 @@ class CompleteLegacyFormatTest extends TestCase
             $content = file_get_contents($file->getPathname());
 
             if (preg_match('/namespace ([^;]+);/', $content, $nsMatch)
-                && preg_match('/class (\w+)\s+implements\s+DriverInterface/', $content, $clsMatch)
+                && preg_match('/^(?:final\s+)?class (\w+)\s+(?:extends\s+\w*(?:Abstract|MockGroup)\w*Driver|implements\s+DriverInterface)/m', $content, $clsMatch)
             ) {
                 $classes[] = $nsMatch[1] . '\\' . $clsMatch[1];
             }
