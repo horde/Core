@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * Auto authentication driver configuration metadata.
- *
- * Automatically authenticates all users as a fixed username.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class AutoAuthDriver implements DriverInterface
+class AutoAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -43,12 +29,7 @@ class AutoAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'Automatic authentication as a fixed user';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'Automatic authentication as a certain user';
     }
 
     public function getFields(): array
@@ -60,41 +41,21 @@ class AutoAuthDriver implements DriverInterface
                 description: 'The username to authenticate everyone as',
                 required: true,
                 default: 'horde_user',
+                nativeBooleans: true,
             ),
             new PropertyMetadata(
                 name: 'password',
-                type: FieldType::PASSWORD,
-                description: 'Password for the user credentials',
-                required: false,
+                type: FieldType::TEXT,
+                description: 'The password to use for the user\'s credentials',
+                nativeBooleans: true,
             ),
             new PropertyMetadata(
                 name: 'requestuser',
                 type: FieldType::BOOLEAN,
                 description: 'Allow username to be passed by GET, POST or cookie?',
-                required: false,
+                required: true,
                 default: false,
             ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

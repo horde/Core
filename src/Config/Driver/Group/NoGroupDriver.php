@@ -16,19 +16,14 @@ declare(strict_types=1);
 namespace Horde\Core\Config\Driver\Group;
 
 /**
- * "No groups" driver configuration metadata.
- *
- * Disables group features. UIs should react to GroupCapabilities rather than checking for this driver.
- *
- * @category Horde
- * @package  Core
- * @license  http://www.horde.org/licenses/lgpl21 LGPL 2.1
+ * Disables group features. UIs should react to GroupCapabilities rather than
+ * checking for this driver.
  */
 class NoGroupDriver extends MockGroupDriver
 {
     public function getName(): string
     {
-        return 'none';
+        return 'None';
     }
 
     public function getDescription(): string

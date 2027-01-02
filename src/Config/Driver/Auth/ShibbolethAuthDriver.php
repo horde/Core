@@ -17,25 +17,11 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ConditionalFields;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * Shibboleth authentication driver configuration metadata.
- *
- * Provides field definitions and validation for Shibboleth SSO authentication.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class ShibbolethAuthDriver implements DriverInterface
+class ShibbolethAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -44,86 +30,45 @@ class ShibbolethAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'Shibboleth SSO Authentication';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'Shibboleth Authentication';
     }
 
     public function getFields(): array
     {
+        $text = static fn (string $name, string $description): PropertyMetadata => new PropertyMetadata(
+            name: $name,
+            type: FieldType::TEXT,
+            description: $description,
+            nativeBooleans: true,
+        );
+
         return [
             new PropertyMetadata(
                 name: 'username_header',
                 type: FieldType::TEXT,
-                description: 'HTTP header containing the username',
-                required: false,
+                description: 'The HTTP header holding the username',
+                required: true,
                 default: 'REMOTE_USER',
+                nativeBooleans: true,
             ),
             new PropertyMetadata(
                 name: 'password_holder',
                 type: FieldType::SWITCH,
-                description: 'Where to get the password for hordeauth',
-                required: false,
+                description: 'Where should we get the password for hordeauth from?',
+                required: true,
                 default: 'none',
+                options: [
+                    'none' => 'No passwords',
+                    'header' => 'HTTP Header',
+                    'preferences' => 'Horde Preferences',
+                ],
                 conditionalFields: new ConditionalFields([
-                    'header' => [
-                        new PropertyMetadata(
-                            name: 'password_header',
-                            type: FieldType::TEXT,
-                            description: 'HTTP header containing the password',
-                            required: false,
-                        ),
-                    ],
-                    'preferences' => [
-                        new PropertyMetadata(
-                            name: 'password_preference',
-                            type: FieldType::TEXT,
-                            description: 'Horde preference containing the password',
-                            required: false,
-                        ),
-                    ],
+                    'none' => [],
+                    'header' => [$text('password_header', 'The HTTP header holding the password')],
+                    'preferences' => [$text('password_preference', 'The Horde preference that contains the password')],
                 ]),
+                nativeBooleans: true,
             ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-
-            // Validate conditional fields if this is a switch
-            if ($field->type === FieldType::SWITCH && $field->conditionalFields !== null) {
-                $switchValue = $value ?? $field->default;
-                if ($switchValue !== null) {
-                    $conditionalFields = $field->conditionalFields->getFieldsForCase((string) $switchValue);
-                    foreach ($conditionalFields as $conditionalField) {
-                        $conditionalValue = $config[$conditionalField->name] ?? null;
-                        $conditionalResult = $conditionalField->validate($conditionalValue);
-
-                        if (!$conditionalResult->isValid()) {
-                            $errors = array_merge($errors, $conditionalResult->getErrors());
-                        }
-                    }
-                }
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

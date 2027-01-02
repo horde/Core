@@ -75,7 +75,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             ),
             'horde.config.patch' => new MethodDescriptor(
                 $method,
-                'Apply and validate a JSON path configuration patch',
+                'Apply and validate a JSON path configuration patch.',
                 inputSchema: [
                     'type' => 'object',
                     'properties' => [
@@ -144,6 +144,9 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
 
     public function invoke(string $method, array $params, ?ApiCallContext $context = null): Result
     {
+        // The RPC transport decodes nested JSON objects as stdClass
+        $params = $this->normalizeValue($params);
+
         return match ($method) {
             'horde.config.get' => new Result($this->get()),
             'horde.configschema.get' => new Result($this->getSchema()),
@@ -171,7 +174,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if (!is_array($params['config'] ?? null)) {
             throw new InvalidArgumentException("'config' must be an object.");
         }
-        $result = $this->getResolvedSchema()->validate($this->normalizeValue($params['config']));
+        $result = $this->getResolvedSchema()->validate($params['config']);
         return ['valid' => $result->isValid(), 'errors' => $result->getErrors()];
     }
 
@@ -197,16 +200,14 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             throw new InvalidArgumentException("'operations' must be a non-empty array.");
         }
 
-        $updated = $this->editor->update(function (array $conf) use ($operations, $schema): array {
+        $outside = [];
+        $updated = $this->editor->update(function (array $conf) use ($operations, $schema, &$outside): array {
             $before = $schema->validate($conf)->getErrors();
             foreach ($operations as $operation) {
-                if (is_object($operation)) {
-                    $operation = (array) $operation;
-                }
                 if (!is_array($operation)) {
                     throw new InvalidArgumentException('Each operation must be an object.');
                 }
-                $this->applyOperation($conf, $operation, $schema);
+                $this->applyOperation($conf, $operation, $schema, $outside);
             }
             $after = $schema->validate($conf)->getErrors();
             $newErrors = array_values(array_diff($after, $before));
@@ -216,7 +217,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             return $conf;
         });
 
-        return ['config' => $updated];
+        return ['config' => $updated, 'outside_schema' => array_values(array_unique($outside))];
     }
 
     private function activate(array $params): array
@@ -235,8 +236,11 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         return $this->activator->activate($app, $force);
     }
 
-    /** @param array<string, mixed> $operation */
-    private function applyOperation(array &$config, array $operation, ConfigSchema $schema): void
+    /**
+     * @param array<string, mixed> $operation
+     * @param list<string> $outside Collects paths the schema does not describe
+     */
+    private function applyOperation(array &$config, array $operation, ConfigSchema $schema, array &$outside): void
     {
         $op = $operation['op'] ?? null;
         $path = $operation['path'] ?? null;
@@ -247,11 +251,14 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             static fn (string $part): string => strtr($part, ['~1' => '/', '~0' => '~']),
             explode('/', ltrim($path, '/'))
         );
+        // Keys known to the schema may be replaced while still unset.
+        $mayCreate = $op === 'add'
+            || ($op === 'replace' && $schema->getActiveField($parts, $config) !== null);
         $last = array_pop($parts);
         $cursor = & $config;
         foreach ($parts as $part) {
             if (!is_array($cursor) || !array_key_exists($part, $cursor)) {
-                if ($op !== 'add') {
+                if (!$mayCreate) {
                     throw new InvalidArgumentException("Configuration path does not exist: {$path}");
                 }
                 $cursor[$part] = [];
@@ -268,15 +275,66 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if (!in_array($op, ['add', 'replace'], true) || !array_key_exists('value', $operation)) {
             throw new InvalidArgumentException("Invalid configuration patch operation: {$op}");
         }
-        if ($op === 'replace' && (!is_array($cursor) || !array_key_exists($last, $cursor))) {
+        if (!$mayCreate && (!is_array($cursor) || !array_key_exists($last, $cursor))) {
             throw new InvalidArgumentException("Configuration path does not exist: {$path}");
         }
-        $value = $this->normalizeValue($operation['value']);
-        $field = $schema->getField(implode('.', [...$parts, $last]));
-        if ($field?->type === FieldType::PHP_CODE && is_string($value)) {
+        $cursor[$last] = $operation['value'];
+        unset($cursor);
+        $this->applySchema($config, [...$parts, $last], $schema, $outside);
+    }
+
+    /**
+     * Validate and convert a value which has just been set.
+     *
+     * @param list<string> $path
+     * @param list<string> $outside
+     */
+    private function applySchema(array &$config, array $path, ConfigSchema $schema, array &$outside): void
+    {
+        $value = & $config;
+        foreach ($path as $part) {
+            $value = & $value[$part];
+        }
+
+        $field = $schema->getActiveField($path, $config);
+        if ($field === null) {
+            // Elements of lists and free-form objects belong to their field.
+            for ($parent = array_slice($path, 0, -1); $parent !== []; array_pop($parent)) {
+                $owner = $schema->getActiveField($parent, $config);
+                if ($owner !== null && ($owner->type !== FieldType::OBJECT || $owner->objectFields === [])) {
+                    return;
+                }
+            }
+        }
+        if (is_array($value) && $value !== []
+            && ($field === null || ($field->type === FieldType::OBJECT && $field->objectFields !== []))) {
+            foreach (array_keys($value) as $key) {
+                $this->applySchema($config, [...$path, (string) $key], $schema, $outside);
+            }
+            return;
+        }
+        if ($field === null) {
+            if ($value !== [] || count($path) !== 1 || $schema->getSection($path[0]) === null) {
+                $outside[] = '/' . implode('/', array_map(
+                    static fn (string $part): string => strtr($part, ['~' => '~0', '/' => '~1']),
+                    $path
+                ));
+            }
+            return;
+        }
+        // Objects may be filled by later operations, the final validation covers them.
+        if ($field->type !== FieldType::OBJECT) {
+            $errors = $field->validate($value)->getErrors();
+            if ($errors !== []) {
+                throw new InvalidArgumentException(implode('; ', $errors));
+            }
+        }
+        if ($field->nativeBooleans || ($field->type === FieldType::INTEGER && $field->options !== [])) {
+            $value = $field->normalizeValue($value);
+        }
+        if ($field->type === FieldType::PHP_CODE && is_string($value)) {
             $value = new LiteralCode($value);
         }
-        $cursor[$last] = $value;
     }
 
     private function normalizeValue(mixed $value): mixed

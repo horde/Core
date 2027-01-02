@@ -17,25 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Sql;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
-
 /**
- * SQLite database driver configuration metadata.
- *
- * Provides field definitions and validation for SQLite connections
- * using PDO.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
+ * SQLite driver configuration.
  */
-class SQLiteDriver implements DriverInterface
+class SQLiteDriver extends AbstractSqlDriver
 {
     public function getName(): string
     {
@@ -47,76 +32,12 @@ class SQLiteDriver implements DriverInterface
         return 'SQLite';
     }
 
-    public function getType(): string
-    {
-        return 'sql';
-    }
-
     public function getFields(): array
     {
         return [
-            new PropertyMetadata(
-                name: 'database',
-                type: FieldType::TEXT,
-                description: 'Path to SQLite database file (or :memory: for in-memory database)',
-                required: true,
-                default: '/var/lib/horde/horde.db',
-            ),
-            new PropertyMetadata(
-                name: 'timeout',
-                type: FieldType::INTEGER,
-                description: 'Connection timeout in seconds',
-                required: false,
-                default: 5,
-            ),
-            new PropertyMetadata(
-                name: 'mode',
-                type: FieldType::ENUM,
-                description: 'Database file mode',
-                required: false,
-                default: '0600',
-                options: [
-                    '0600' => '0600 (User only)',
-                    '0640' => '0640 (User + Group read)',
-                    '0660' => '0660 (User + Group)',
-                    '0644' => '0644 (World readable)',
-                ],
-            ),
-            new PropertyMetadata(
-                name: 'logqueries',
-                type: FieldType::BOOLEAN,
-                description: 'Should Horde log all queries',
-                required: false,
-                default: false,
-            ),
+            $this->database('Absolute path to the database file'),
+            $this->charset(),
+            $this->logQueries(),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        // Validate each field
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        // Additional validation: check database path is not empty
-        $database = $config['database'] ?? null;
-        if ($database !== null && $database !== ':memory:' && empty(trim($database))) {
-            $errors[] = 'Database path cannot be empty';
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

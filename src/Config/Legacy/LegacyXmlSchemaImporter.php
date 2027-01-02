@@ -255,11 +255,12 @@ final class LegacyXmlSchemaImporter
         if ($default === null && $options !== [] && $firstCaseHasName !== false) {
             $default = array_key_first($options);
         }
+        $default = $this->unquotedSelectionDefault($node, $default);
         $required = $node->getAttribute('required') !== 'false';
 
         return new PropertyMetadata(
             name: $this->fieldName($node),
-            type: FieldType::SWITCH,
+            type: $this->selectionType($node, $options, FieldType::SWITCH),
             description: $node->getAttribute('desc'),
             required: $required,
             default: $default,
@@ -267,6 +268,7 @@ final class LegacyXmlSchemaImporter
             conditionalFields: new ConditionalFields($cases, [], $unsetFields),
             aliases: $aliases,
             allowUnset: $hasUnsetCase || !$required,
+            nativeBooleans: true,
         );
     }
 
@@ -324,6 +326,10 @@ final class LegacyXmlSchemaImporter
         if ($type === FieldType::MULTI_ENUM && $default === null) {
             $default = [];
         }
+        if ($type === FieldType::ENUM) {
+            $default = $this->unquotedSelectionDefault($node, $default);
+            $type = $this->selectionType($node, $options, $type);
+        }
 
         return new PropertyMetadata(
             name: $this->fieldName($node),
@@ -334,12 +340,48 @@ final class LegacyXmlSchemaImporter
             options: $options,
             aliases: $aliases,
             optionsSource: $optionsSource,
+            nativeBooleans: in_array($node->tagName, ['configstring', 'configsecret', 'configpassword', 'configenum'], true),
         );
+    }
+
+    private function selectionType(DOMElement $node, array $options, FieldType $fallback): FieldType
+    {
+        if ($options === []) {
+            return $fallback;
+        }
+        $keys = array_map('strval', array_keys($options));
+        if (array_diff($keys, ['true', 'false']) === []) {
+            return FieldType::BOOLEAN;
+        }
+        if ($node->getAttribute('quote') === 'false') {
+            foreach ($keys as $key) {
+                if (preg_match('/^-?(?:0|[1-9][0-9]*)$/D', $key) !== 1
+                    || filter_var($key, FILTER_VALIDATE_INT) === false) {
+                    return $fallback;
+                }
+            }
+            return FieldType::INTEGER;
+        }
+        return $fallback;
     }
 
     private function fieldName(DOMElement $node): string
     {
         return $node->getAttribute('name') ?: $node->getAttribute('switchname');
+    }
+
+    private function unquotedSelectionDefault(DOMElement $node, mixed $value): mixed
+    {
+        if ($node->getAttribute('quote') !== 'false' || !is_string($value)) {
+            return $value;
+        }
+        return match (true) {
+            $value === 'true' => true,
+            $value === 'false' => false,
+            preg_match('/^-?(?:0|[1-9][0-9]*)$/D', $value) === 1
+                && filter_var($value, FILTER_VALIDATE_INT) !== false => (int) $value,
+            default => $value,
+        };
     }
 
     private function defaultValue(DOMElement $node, FieldType $type): mixed
@@ -349,7 +391,7 @@ final class LegacyXmlSchemaImporter
             $value = $this->directText($node);
         }
         if ($value === '') {
-            return null;
+            return $type === FieldType::BOOLEAN ? false : null;
         }
 
         if ($node->getAttribute('octal') === 'true' && preg_match('/^0[0-7]+$/', $value)) {

@@ -17,26 +17,13 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Prefs;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
 
-/**
- * Session preferences driver configuration metadata.
- *
- * Stores preferences in PHP sessions (no configuration needed).
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class SessionPrefsDriver implements DriverInterface
+final class SessionPrefsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'session';
+        return 'Session';
     }
 
     public function getDescription(): string
@@ -52,15 +39,5 @@ class SessionPrefsDriver implements DriverInterface
     public function getFields(): array
     {
         return [];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        return new ValidationResult([]);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

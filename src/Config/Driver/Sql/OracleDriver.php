@@ -17,25 +17,14 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Sql;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
 /**
- * Oracle database driver configuration metadata.
- *
- * Provides field definitions and validation for Oracle connections
- * using PDO.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
+ * Oracle driver configuration.
  */
-class OracleDriver implements DriverInterface
+class OracleDriver extends AbstractSqlDriver
 {
     public function getName(): string
     {
@@ -47,82 +36,33 @@ class OracleDriver implements DriverInterface
         return 'Oracle';
     }
 
-    public function getType(): string
-    {
-        return 'sql';
-    }
-
     public function getFields(): array
     {
         return [
+            $this->username(),
+            $this->password(),
+            $this->charset(),
             new PropertyMetadata(
-                name: 'hostspec',
-                type: FieldType::TEXT,
-                description: 'Database server/host',
+                name: 'method',
+                type: FieldType::SWITCH,
+                description: 'How should the database connection be specified',
                 required: true,
-                default: 'localhost',
+                default: 'easy',
+                options: ['tns' => 'TNS', 'easy' => 'Easy Connect'],
+                conditionalFields: new ConditionalFields([
+                    'tns' => [
+                        new PropertyMetadata('tns', FieldType::TEXT, 'Connect name from tnsnames.ora', true),
+                    ],
+                    'easy' => [
+                        $this->hostspec(),
+                        $this->port(),
+                        new PropertyMetadata('service', FieldType::TEXT, 'Service name'),
+                        new PropertyMetadata('type', FieldType::TEXT, 'Server type'),
+                        new PropertyMetadata('instance', FieldType::TEXT, 'Instance name'),
+                    ],
+                ]),
             ),
-            new PropertyMetadata(
-                name: 'port',
-                type: FieldType::INTEGER,
-                description: 'Database port',
-                required: false,
-                default: 1521,
-            ),
-            new PropertyMetadata(
-                name: 'username',
-                type: FieldType::TEXT,
-                description: 'Username to connect to the database as',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'password',
-                type: FieldType::PASSWORD,
-                description: 'Password to connect with',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'service',
-                type: FieldType::TEXT,
-                description: 'Oracle service name (TNS)',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'charset',
-                type: FieldType::TEXT,
-                description: 'Internally used charset',
-                required: true,
-                default: 'AL32UTF8',
-            ),
-            new PropertyMetadata(
-                name: 'logqueries',
-                type: FieldType::BOOLEAN,
-                description: 'Should Horde log all queries',
-                required: false,
-                default: false,
-            ),
+            $this->logQueries(),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        // Validate each field
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

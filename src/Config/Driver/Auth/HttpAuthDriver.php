@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * HTTP (Basic Auth) authentication driver configuration metadata.
- *
- * Provides field definitions and validation for HTTP/.htpasswd authentication.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class HttpAuthDriver implements DriverInterface
+class HttpAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -43,73 +29,38 @@ class HttpAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'HTTP Basic Authentication / .htpasswd';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'HTTP (Basic Authentication/.htpasswd) authentication';
     }
 
     public function getFields(): array
     {
+        $algorithms = [
+            'aprmd5', 'crypt', 'crypt-blowfish', 'crypt-des', 'crypt-md5', 'crypt-sha256',
+            'crypt-sha512', 'md5-base64', 'md5-hex', 'plain', 'sha', 'smd5', 'ssha',
+        ];
+
         return [
+            new PropertyMetadata(
+                name: 'show_encryption',
+                type: FieldType::BOOLEAN,
+                description: 'Prepend the password algorithm to the password value?',
+                default: true,
+            ),
             new PropertyMetadata(
                 name: 'htpasswd_file',
                 type: FieldType::TEXT,
-                description: 'Path to htpasswd file',
-                required: false,
+                description: 'The location of the htpasswd file containing the user names and passwords',
+                nativeBooleans: true,
             ),
             new PropertyMetadata(
                 name: 'encryption',
                 type: FieldType::ENUM,
-                description: 'Password hashing algorithm used in htpasswd file',
-                required: false,
+                description: 'The password hashing algorithm used in the htpasswd file',
+                required: true,
                 default: 'crypt-des',
-                options: [
-                    'aprmd5' => 'APR MD5',
-                    'crypt' => 'Crypt',
-                    'crypt-blowfish' => 'Crypt Blowfish',
-                    'crypt-des' => 'Crypt DES',
-                    'crypt-md5' => 'Crypt MD5',
-                    'crypt-sha256' => 'Crypt SHA-256',
-                    'crypt-sha512' => 'Crypt SHA-512',
-                    'md5-base64' => 'MD5 Base64',
-                    'md5-hex' => 'MD5 Hex',
-                    'plain' => 'Plain Text',
-                    'sha' => 'SHA',
-                    'smd5' => 'SMD5',
-                    'ssha' => 'SSHA',
-                ],
-            ),
-            new PropertyMetadata(
-                name: 'show_encryption',
-                type: FieldType::BOOLEAN,
-                description: 'Prepend password algorithm to password value?',
-                required: false,
-                default: true,
+                options: array_combine($algorithms, $algorithms),
+                nativeBooleans: true,
             ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

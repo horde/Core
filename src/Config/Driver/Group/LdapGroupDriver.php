@@ -17,34 +17,21 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Group;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ConditionalFields;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * LDAP group driver configuration metadata.
- *
- * Provides field definitions and validation for LDAP-based group management.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class LdapGroupDriver implements DriverInterface
+final class LdapGroupDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'ldap';
+        return 'Ldap';
     }
 
     public function getDescription(): string
     {
-        return 'LDAP Directory';
+        return 'LDAP';
     }
 
     public function getType(): string
@@ -57,123 +44,100 @@ class LdapGroupDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'driverconfig',
-                type: FieldType::TEXT,
-                description: 'LDAP connection configuration (references ldap driver)',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'gid',
-                type: FieldType::TEXT,
-                description: 'Group search key attribute',
-                required: false,
-                default: 'cn',
-            ),
-            new PropertyMetadata(
-                name: 'memberuid',
-                type: FieldType::TEXT,
-                description: 'Group membership field attribute',
-                required: false,
-                default: 'memberUid',
-            ),
-            new PropertyMetadata(
-                name: 'newgroup_objectclass',
-                type: FieldType::TEXT,
-                description: 'Objectclasses for new groups (comma-separated)',
-                required: false,
-                default: 'posixGroup,hordeGroup',
-            ),
-            new PropertyMetadata(
-                name: 'writedn',
-                type: FieldType::TEXT,
-                description: 'DN for bind when creating/editing groups',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'writepw',
-                type: FieldType::PASSWORD,
-                description: 'Password for write bind DN',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'attrisdn',
                 type: FieldType::SWITCH,
-                description: 'Are member attributes fully qualified DNs?',
-                required: false,
-                default: 'false',
-                conditionalFields: new ConditionalFields([
-                    'true' => [
-                        new PropertyMetadata(
-                            name: 'user_dn',
-                            type: FieldType::TEXT,
-                            description: 'User DN configuration',
-                            required: false,
-                        ),
-                    ],
-                ]),
-            ),
-            new PropertyMetadata(
-                name: 'filter_type',
-                type: FieldType::SWITCH,
-                description: 'Group filter specification method',
-                required: false,
-                default: 'objectclass',
-                conditionalFields: new ConditionalFields([
-                    'objectclass' => [
-                        new PropertyMetadata(
-                            name: 'objectclass',
-                            type: FieldType::TEXT,
-                            description: 'Objectclass filter (comma-separated)',
-                            required: false,
-                            default: 'posixGroup',
-                        ),
-                    ],
-                    'filter' => [
-                        new PropertyMetadata(
-                            name: 'filter',
-                            type: FieldType::TEXT,
-                            description: 'LDAP RFC formatted filter expression',
-                            required: true,
-                        ),
-                    ],
-                ]),
+                optionsSource: 'connection:ldap',
+                objectFields: [
+                    new PropertyMetadata(
+                        name: 'gid',
+                        type: FieldType::TEXT,
+                        description: 'The group search key',
+                        required: true,
+                        default: 'cn',
+                        nativeBooleans: true,
+                    ),
+                    new PropertyMetadata(
+                        name: 'memberuid',
+                        type: FieldType::TEXT,
+                        description: 'Group membership field',
+                        required: true,
+                        default: 'memberUid',
+                        nativeBooleans: true,
+                    ),
+                    new PropertyMetadata(
+                        name: 'attrisdn',
+                        type: FieldType::BOOLEAN,
+                        description: 'Are the user member attributes returned from LDAP expected to be fully qualified DNs?',
+                        default: 'false',
+                        options: ['false' => 'No', 'true' => 'Yes'],
+                        allowUnset: true,
+                        nativeBooleans: true,
+                        conditionalFields: new ConditionalFields([
+                            'false' => [],
+                            'true' => [
+                                new PropertyMetadata(
+                                    name: 'user',
+                                    type: FieldType::SWITCH,
+                                    optionsSource: 'connection:ldapuser',
+                                ),
+                            ],
+                        ]),
+                    ),
+                    new PropertyMetadata(
+                        name: 'newgroup_objectclass',
+                        type: FieldType::STRING_LIST,
+                        description: 'What objectclasses should a new group be member of? These objectclasses should cover the mail and gidnumber attributes as well as the group search key',
+                        required: true,
+                        default: ['posixGroup', 'hordeGroup'],
+                    ),
+                    new PropertyMetadata(
+                        name: 'writedn',
+                        type: FieldType::TEXT,
+                        description: 'DN used to bind for creating and editing LDAP groups.',
+                        nativeBooleans: true,
+                    ),
+                    new PropertyMetadata(
+                        name: 'writepw',
+                        type: FieldType::TEXT,
+                        description: 'Password for bind DN.',
+                        nativeBooleans: true,
+                    ),
+                    new PropertyMetadata(
+                        name: 'search',
+                        type: FieldType::OBJECT,
+                        objectFields: [
+                            new PropertyMetadata(
+                                name: 'filter_type',
+                                type: FieldType::SWITCH,
+                                description: 'How to specify a filter for the group lists',
+                                required: true,
+                                default: 'objectclass',
+                                options: ['objectclass' => 'One or more objectclass filters', 'filter' => 'A complete LDAP filter expression'],
+                                nativeBooleans: true,
+                                conditionalFields: new ConditionalFields([
+                                    'objectclass' => [
+                                        new PropertyMetadata(
+                                            name: 'objectclass',
+                                            type: FieldType::STRING_LIST,
+                                            description: 'The objectclass filter used to search for groups. Can be a single objectclass or a list.',
+                                            required: true,
+                                            default: ['posixGroup'],
+                                        ),
+                                    ],
+                                    'filter' => [
+                                        new PropertyMetadata(
+                                            name: 'filter',
+                                            type: FieldType::TEXT,
+                                            description: 'The LDAP RFC formatted filter used to search for groups.',
+                                            required: true,
+                                            nativeBooleans: true,
+                                        ),
+                                    ],
+                                ]),
+                            ),
+                        ],
+                    ),
+                ],
             ),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-
-            // Validate conditional fields if this is a switch
-            if ($field->type === FieldType::SWITCH && $field->conditionalFields !== null) {
-                $switchValue = $value ?? $field->default;
-                if ($switchValue !== null) {
-                    $conditionalFields = $field->conditionalFields->getFieldsForCase((string) $switchValue);
-                    foreach ($conditionalFields as $conditionalField) {
-                        $conditionalValue = $config[$conditionalField->name] ?? null;
-                        $conditionalResult = $conditionalField->validate($conditionalValue);
-
-                        if (!$conditionalResult->isValid()) {
-                            $errors = array_merge($errors, $conditionalResult->getErrors());
-                        }
-                    }
-                }
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

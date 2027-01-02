@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config;
 
 use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\ValidationResult;
 use Exception;
 
 /**

@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace Horde\Core\Config;
 
 use Horde\Core\Config\Driver\DriverRepository;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\ValidationResult;
 use InvalidArgumentException;
 
 /**
@@ -40,7 +40,8 @@ class ConfigMetadataProvider
 {
     public function __construct(
         private readonly DriverRepository $repository,
-    ) {}
+    ) {
+    }
 
     /**
      * Get the driver repository.
@@ -153,8 +154,16 @@ class ConfigMetadataProvider
     {
         $driver = $this->repository->get($type, $name);
         $legacy = [];
-
+        $fields = [];
         foreach ($driver->getFields() as $field) {
+            $fields[] = $field;
+            // Fields added to a connection block are flat siblings in conf.php
+            if (str_starts_with((string) $field->optionsSource, 'connection:')) {
+                array_push($fields, ...$field->objectFields);
+            }
+        }
+
+        foreach ($fields as $field) {
             $legacyField = [
                 'desc' => $field->description,
                 'type' => $field->type->value,
@@ -176,6 +185,7 @@ class ConfigMetadataProvider
                 $legacyField['fields'] = [];
                 foreach ($field->conditionalFields->getCases() as $case) {
                     $caseFields = $field->conditionalFields->getFieldsForCase($case);
+                    $legacyField['fields'][$case] = [];
                     foreach ($caseFields as $caseField) {
                         $legacyField['fields'][$case][$caseField->name] = [
                             'desc' => $caseField->description,

@@ -17,30 +17,16 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\HashTable;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ConditionalFields;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\ConditionalFields;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * Memcache driver configuration metadata for HashTable.
- *
- * Provides field definitions and validation for Memcache connections
- * used as distributed hash table / caching backend.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class MemcacheDriver implements DriverInterface
+final class MemcacheDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'memcache';
+        return 'Memcache';
     }
 
     public function getDescription(): string
@@ -58,87 +44,58 @@ class MemcacheDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'hostspec',
-                type: FieldType::TEXT,
-                description: 'Memcache server hostname(s) or IP address(es), comma-separated',
-                required: true,
-                default: 'localhost',
+                type: FieldType::STRING_LIST,
+                description: 'What hostname(s) is the memcache server(s) running on, or what is the name of the system DSN(s)? Specify multiple servers by separating with commas.',
+                default: ['localhost'],
             ),
             new PropertyMetadata(
                 name: 'port',
-                type: FieldType::TEXT,
-                description: 'Memcache server port(s), comma-separated if multiple hosts',
-                required: false,
-                default: '11211',
+                type: FieldType::STRING_LIST,
+                description: 'Port(s) the memcache server(s) are running on. If more than one host is used, specify ports for respective servers, separated by commas.',
+                default: ['11211'],
             ),
             new PropertyMetadata(
                 name: 'weight',
-                type: FieldType::TEXT,
-                description: 'Weight for each server, comma-separated if multiple hosts',
-                required: false,
+                type: FieldType::STRING_LIST,
+                description: 'The weight to give each memcache server. If more than one host is used, specify weights for respective servers, separated by commas.',
             ),
             new PropertyMetadata(
                 name: 'persistent',
                 type: FieldType::BOOLEAN,
-                description: 'Enable persistent connections to server(s)',
-                required: false,
+                description: 'Enable persistent connections to server(s).',
                 default: false,
             ),
             new PropertyMetadata(
                 name: 'compression',
-                type: FieldType::SWITCH,
-                description: 'Enable compression when storing entries?',
-                required: false,
+                type: FieldType::BOOLEAN,
+                description: 'Enable compression when storing entries on server.',
+                required: true,
                 default: false,
+                options: ['false' => 'No', 'true' => 'Yes'],
+                nativeBooleans: true,
                 conditionalFields: new ConditionalFields([
+                    'false' => [],
                     'true' => [
                         new PropertyMetadata(
                             name: 'c_threshold',
                             type: FieldType::INTEGER,
-                            description: 'Threshold length before compressing data (bytes)',
-                            required: false,
-                            default: 2000,
+                            description: 'The threshold length before compressing data.',
+                            default: 0,
                         ),
                     ],
                 ]),
             ),
+            new PropertyMetadata(
+                name: 'prefix',
+                type: FieldType::PHP_CODE,
+                description: 'Prefix to use for the memcache keys. PHP expressions are allowed.',
+            ),
+            new PropertyMetadata(
+                name: 'large_items',
+                type: FieldType::PHP_CODE,
+                description: 'Memcache natively supports data of limited length only (default: 1 MB). If this option is true, Horde will transparently work around this limitation.',
+                default: 'true',
+            ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        // Validate each field
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-
-            // Validate conditional fields if this is a switch
-            if ($field->type === FieldType::SWITCH && $field->conditionalFields !== null) {
-                $switchValue = $value ?? $field->default;
-                if ($switchValue !== null) {
-                    $conditionalFields = $field->conditionalFields->getFieldsForCase((string) $switchValue);
-                    foreach ($conditionalFields as $conditionalField) {
-                        $conditionalValue = $config[$conditionalField->name] ?? null;
-                        $conditionalResult = $conditionalField->validate($conditionalValue);
-
-                        if (!$conditionalResult->isValid()) {
-                            $errors = array_merge($errors, $conditionalResult->getErrors());
-                        }
-                    }
-                }
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

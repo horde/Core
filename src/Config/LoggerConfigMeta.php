@@ -74,29 +74,39 @@ final class LoggerConfigMeta
                                 'stream' => 'PHP stream',
                                 'syslog' => 'Syslog',
                             ],
-                        ),
-                        new PropertyMetadata(
-                            name: 'name',
-                            type: FieldType::TEXT,
-                            description: 'Log destination',
-                            required: true,
-                            default: '/tmp/horde.log',
-                        ),
-                        new PropertyMetadata(
-                            name: 'params',
-                            type: FieldType::OBJECT,
-                            description: 'Log formatter and handler options',
-                            objectFields: $this->formatFields(),
+                            conditionalFields: new ConditionalFields([
+                                'file' => [
+                                    new PropertyMetadata(
+                                        name: 'name',
+                                        type: FieldType::TEXT,
+                                        description: 'Path to the log file',
+                                        required: true,
+                                        default: '/tmp/horde.log',
+                                    ),
+                                    $this->paramsField([$this->appendField(), $this->formatField()]),
+                                ],
+                                'stream' => [
+                                    new PropertyMetadata(
+                                        name: 'name',
+                                        type: FieldType::TEXT,
+                                        description: 'PHP stream to log to',
+                                        required: true,
+                                    ),
+                                    $this->paramsField([$this->formatField()]),
+                                ],
+                                'syslog' => [
+                                    new PropertyMetadata(
+                                        name: 'name',
+                                        type: FieldType::PHP_CODE,
+                                        description: 'Syslog facility, e.g. LOG_USER',
+                                        required: true,
+                                    ),
+                                ],
+                            ]),
                         ),
                     ],
                 ]),
-            ),
-            new PropertyMetadata(
-                name: 'log_accesskeys',
-                type: FieldType::BOOLEAN,
-                description: 'Log access key statistics',
-                required: false,
-                default: false,
+                nativeBooleans: true,
             ),
         ];
     }
@@ -110,44 +120,53 @@ final class LoggerConfigMeta
     }
 
     /**
-     * @return array<PropertyMetadata>
+     * @param array<PropertyMetadata> $fields
      */
-    /**
-     * @return array<PropertyMetadata>
-     */
-    private function formatFields(): array
+    private function paramsField(array $fields): PropertyMetadata
     {
-        return [
-            new PropertyMetadata(
-                name: 'append',
-                type: FieldType::BOOLEAN,
-                description: 'Append to an existing log',
-                required: false,
-                default: true,
-            ),
-            new PropertyMetadata(
-                name: 'format',
-                type: FieldType::SWITCH,
-                description: 'Log format',
-                required: false,
-                default: 'default',
-                options: [
-                    'default' => 'Default',
-                    'custom' => 'Custom template',
-                    'xml' => 'XML',
+        return new PropertyMetadata(
+            name: 'params',
+            type: FieldType::OBJECT,
+            description: 'Log formatter and handler options',
+            objectFields: $fields,
+        );
+    }
+
+    private function appendField(): PropertyMetadata
+    {
+        return new PropertyMetadata(
+            name: 'append',
+            type: FieldType::BOOLEAN,
+            description: 'Append to an existing log',
+            required: false,
+            default: true,
+        );
+    }
+
+    private function formatField(): PropertyMetadata
+    {
+        return new PropertyMetadata(
+            name: 'format',
+            type: FieldType::SWITCH,
+            description: 'Log format',
+            required: false,
+            default: 'default',
+            options: [
+                'default' => 'Default',
+                'custom' => 'Custom template',
+                'xml' => 'XML',
+            ],
+            conditionalFields: new ConditionalFields([
+                'custom' => [
+                    new PropertyMetadata(
+                        name: 'template',
+                        type: FieldType::TEXT,
+                        description: 'Custom logging template',
+                        required: true,
+                    ),
                 ],
-                conditionalFields: new ConditionalFields([
-                    'custom' => [
-                        new PropertyMetadata(
-                            name: 'template',
-                            type: FieldType::TEXT,
-                            description: 'Custom logging template',
-                            required: true,
-                        ),
-                    ],
-                ]),
-            ),
-        ];
+            ]),
+        );
     }
 
     /**

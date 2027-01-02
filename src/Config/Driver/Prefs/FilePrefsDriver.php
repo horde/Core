@@ -17,33 +17,21 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Prefs;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
+use Horde\PhpConfigFile\Schema\ValidationResult;
 
-/**
- * File preferences driver configuration metadata.
- *
- * Provides field definitions and validation for file-based preferences storage.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class FilePrefsDriver implements DriverInterface
+final class FilePrefsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'file';
+        return 'File';
     }
 
     public function getDescription(): string
     {
-        return 'Filesystem Storage';
+        return 'Files';
     }
 
     public function getType(): string
@@ -57,35 +45,20 @@ class FilePrefsDriver implements DriverInterface
             new PropertyMetadata(
                 name: 'directory',
                 type: FieldType::TEXT,
-                description: 'Directory to store preferences in',
+                description: 'Directory to store the preferences in.',
                 required: true,
+                nativeBooleans: true,
             ),
         ];
     }
 
     public function validate(array $config): ValidationResult
     {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        // Additional validation: directory must not be empty
+        $errors = parent::validate($config)->getErrors();
         if (isset($config['directory']) && trim($config['directory']) === '') {
             $errors[] = 'Directory path cannot be empty';
         }
 
         return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

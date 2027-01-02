@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * PAM authentication driver configuration metadata.
- *
- * Provides field definitions and validation for PAM-based authentication.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class PamAuthDriver implements DriverInterface
+class PamAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -43,12 +29,7 @@ class PamAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'PAM (Pluggable Authentication Modules)';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'PAM (Pluggable Authentication Modules) authentication';
     }
 
     public function getFields(): array
@@ -57,38 +38,11 @@ class PamAuthDriver implements DriverInterface
             new PropertyMetadata(
                 name: 'service',
                 type: FieldType::TEXT,
-                description: 'PAM service name to use when authenticating',
-                required: false,
+                description: 'The name of the PAM service to use when authenticating',
+                required: true,
                 default: 'php',
+                nativeBooleans: true,
             ),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        // Check if PAM extension is loaded
-        if (!extension_loaded('pam')) {
-            return DriverAvailability::unavailable(
-                'PAM extension is not installed. Install the PHP PAM extension to use PAM authentication.'
-            );
-        }
-
-        return DriverAvailability::available();
     }
 }

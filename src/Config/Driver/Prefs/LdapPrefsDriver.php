@@ -17,33 +17,20 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Prefs;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * LDAP preferences driver configuration metadata.
- *
- * Provides field definitions and validation for LDAP-based preferences storage.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class LdapPrefsDriver implements DriverInterface
+final class LdapPrefsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'ldap';
+        return 'Ldap';
     }
 
     public function getDescription(): string
     {
-        return 'LDAP Directory';
+        return 'LDAP';
     }
 
     public function getType(): string
@@ -56,31 +43,9 @@ class LdapPrefsDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'driverconfig',
-                type: FieldType::TEXT,
-                description: 'LDAP connection configuration (references ldap driver)',
-                required: true,
+                type: FieldType::SWITCH,
+                optionsSource: 'connection:ldap',
             ),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

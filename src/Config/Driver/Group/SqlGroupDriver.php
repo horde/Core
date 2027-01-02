@@ -17,33 +17,20 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Group;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * SQL group driver configuration metadata.
- *
- * Provides field definitions and validation for SQL-based group management.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class SqlGroupDriver implements DriverInterface
+final class SqlGroupDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'sql';
+        return 'Sql';
     }
 
     public function getDescription(): string
     {
-        return 'SQL Database';
+        return 'SQL';
     }
 
     public function getType(): string
@@ -56,31 +43,9 @@ class SqlGroupDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'driverconfig',
-                type: FieldType::TEXT,
-                description: 'SQL connection configuration (references sql driver)',
-                required: true,
+                type: FieldType::SWITCH,
+                optionsSource: 'connection:sql',
             ),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

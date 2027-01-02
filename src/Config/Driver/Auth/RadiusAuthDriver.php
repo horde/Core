@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * RADIUS authentication driver configuration metadata.
- *
- * Provides field definitions and validation for RADIUS-based authentication.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class RadiusAuthDriver implements DriverInterface
+class RadiusAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -43,103 +29,42 @@ class RadiusAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'RADIUS Server Authentication';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'Radius authentication';
     }
 
     public function getFields(): array
     {
+        $text = static fn (string $name, string $description, bool $required = false, ?string $default = null): PropertyMetadata => new PropertyMetadata(
+            name: $name,
+            type: FieldType::TEXT,
+            description: $description,
+            required: $required,
+            default: $default,
+            nativeBooleans: true,
+        );
+
         return [
-            new PropertyMetadata(
-                name: 'host',
-                type: FieldType::TEXT,
-                description: 'RADIUS server hostname or IP address',
-                required: true,
-                default: 'localhost',
-            ),
-            new PropertyMetadata(
-                name: 'port',
-                type: FieldType::INTEGER,
-                description: 'RADIUS server port',
-                required: false,
-            ),
+            $text('host', 'The RADIUS host to use (IP address or fully qualified hostname)', true, 'localhost'),
+            new PropertyMetadata('port', FieldType::INTEGER, 'The port to use on the RADIUS server'),
             new PropertyMetadata(
                 name: 'method',
                 type: FieldType::ENUM,
-                description: 'RADIUS authentication method',
-                required: false,
+                description: 'The RADIUS method to use for validating the request',
+                required: true,
                 default: 'PAP',
                 options: [
                     'PAP' => 'PAP',
-                    'CHAP_MD5' => 'CHAP MD5',
-                    'MSCHAPv1' => 'MS-CHAP v1',
-                    'MSCHAPv2' => 'MS-CHAP v2',
+                    'CHAP_MD5' => 'CHAP_MD5 (not supported at the moment)',
+                    'MSCHAPv1' => 'MSCHAPv1 (not supported at the moment)',
+                    'MSCHAPv2' => 'MSCHAPv2 (not supported at the moment)',
                 ],
+                nativeBooleans: true,
             ),
-            new PropertyMetadata(
-                name: 'secret',
-                type: FieldType::PASSWORD,
-                description: 'RADIUS shared secret (max 128 bytes used)',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'nas',
-                type: FieldType::TEXT,
-                description: 'RADIUS NAS identifier',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'suffix',
-                type: FieldType::TEXT,
-                description: 'Domain suffix to add to unqualified usernames',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'timeout',
-                type: FieldType::INTEGER,
-                description: 'Timeout for server replies (seconds)',
-                required: false,
-                default: 3,
-            ),
-            new PropertyMetadata(
-                name: 'retries',
-                type: FieldType::INTEGER,
-                description: 'Maximum retry attempts before giving up',
-                required: false,
-                default: 3,
-            ),
+            $text('nas', 'The RADIUS NAS identifier to use.'),
+            $text('secret', 'The RADIUS shared secret string for the host. The RADIUS protocol ignores all but the leading 128 bytes of the shared secret.', true),
+            new PropertyMetadata('retries', FieldType::INTEGER, 'The maximum number of repeated requests to make before giving up [3]'),
+            $text('suffix', 'The domain name to add to unqualified user names'),
+            new PropertyMetadata('timeout', FieldType::INTEGER, 'The timeout for receiving replies from the server (in seconds) [3]'),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        // Check if RADIUS extension is loaded
-        if (!extension_loaded('radius')) {
-            return DriverAvailability::unavailable(
-                'RADIUS extension is not installed. Install the PHP RADIUS extension (pecl install radius) to use RADIUS authentication.'
-            );
-        }
-
-        return DriverAvailability::available();
     }
 }

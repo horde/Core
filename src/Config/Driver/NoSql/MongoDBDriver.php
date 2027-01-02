@@ -17,25 +17,14 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\NoSql;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ConditionalFields;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
 /**
- * MongoDB driver configuration metadata.
- *
- * Provides field definitions and validation for MongoDB connections.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
+ * MongoDB driver configuration.
  */
-class MongoDBDriver implements DriverInterface
+class MongoDBDriver extends AbstractDriver
 {
     public function getName(): string
     {
@@ -56,111 +45,11 @@ class MongoDBDriver implements DriverInterface
     {
         return [
             new PropertyMetadata(
-                name: 'hostspec',
-                type: FieldType::TEXT,
-                description: 'MongoDB server hostname or IP address',
-                required: true,
-                default: 'localhost',
+                'hostspec',
+                FieldType::TEXT,
+                'Server specification (format: "mongodb://[username:password@]host1[:port1][,host2[:port2:],...]/db"; see http://www.php.net/manual/en/mongoclient.construct.php for further details)',
             ),
-            new PropertyMetadata(
-                name: 'port',
-                type: FieldType::INTEGER,
-                description: 'MongoDB server port',
-                required: false,
-                default: 27017,
-            ),
-            new PropertyMetadata(
-                name: 'database',
-                type: FieldType::TEXT,
-                description: 'Database name to use',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'username',
-                type: FieldType::TEXT,
-                description: 'Username to authenticate as',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'password',
-                type: FieldType::PASSWORD,
-                description: 'Password to authenticate with',
-                required: false,
-            ),
-            new PropertyMetadata(
-                name: 'authdb',
-                type: FieldType::TEXT,
-                description: 'Authentication database',
-                required: false,
-                default: 'admin',
-            ),
-            new PropertyMetadata(
-                name: 'ssl',
-                type: FieldType::SWITCH,
-                description: 'Use SSL/TLS to connect?',
-                required: false,
-                default: false,
-                conditionalFields: new ConditionalFields([
-                    'true' => [
-                        new PropertyMetadata(
-                            name: 'ca_file',
-                            type: FieldType::TEXT,
-                            description: 'Path to CA certificate file',
-                            required: false,
-                        ),
-                        new PropertyMetadata(
-                            name: 'pem_file',
-                            type: FieldType::TEXT,
-                            description: 'Path to PEM certificate file',
-                            required: false,
-                        ),
-                    ],
-                ]),
-            ),
-            new PropertyMetadata(
-                name: 'replica_set',
-                type: FieldType::TEXT,
-                description: 'Replica set name (for replica sets)',
-                required: false,
-            ),
+            new PropertyMetadata('dbname', FieldType::TEXT, 'Database name to use'),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        // Validate each field
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-
-            // Validate conditional fields if this is a switch
-            if ($field->type === FieldType::SWITCH && $field->conditionalFields !== null) {
-                $switchValue = $value ?? $field->default;
-                if ($switchValue !== null) {
-                    $conditionalFields = $field->conditionalFields->getFieldsForCase((string) $switchValue);
-                    foreach ($conditionalFields as $conditionalField) {
-                        $conditionalValue = $config[$conditionalField->name] ?? null;
-                        $conditionalResult = $conditionalField->validate($conditionalValue);
-
-                        if (!$conditionalResult->isValid()) {
-                            $errors = array_merge($errors, $conditionalResult->getErrors());
-                        }
-                    }
-                }
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * Remote HTTP authentication driver configuration metadata.
- *
- * Authenticates against a remote HTTP endpoint.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class HttpRemoteAuthDriver implements DriverInterface
+class HttpRemoteAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -46,41 +32,16 @@ class HttpRemoteAuthDriver implements DriverInterface
         return 'Remote HTTP Authentication';
     }
 
-    public function getType(): string
-    {
-        return 'auth';
-    }
-
     public function getFields(): array
     {
         return [
             new PropertyMetadata(
                 name: 'url',
                 type: FieldType::TEXT,
-                description: 'Remote HTTP endpoint to authenticate against',
+                description: 'The remote HTTP endpoint to authenticate against',
                 required: true,
+                nativeBooleans: true,
             ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }

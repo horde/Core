@@ -17,28 +17,16 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Alarms;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
+use Horde\PhpConfigFile\Schema\ValidationResult;
 
-/**
- * SQL alarms driver configuration metadata.
- *
- * Provides field definitions and validation for SQL-based alarm storage.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class SqlAlarmsDriver implements DriverInterface
+final class SqlAlarmsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'sql';
+        return 'Sql';
     }
 
     public function getDescription(): string
@@ -56,22 +44,22 @@ class SqlAlarmsDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'driverconfig',
-                type: FieldType::TEXT,
-                description: 'SQL connection configuration (references sql driver)',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'table',
-                type: FieldType::TEXT,
-                description: 'Alarms table name',
-                required: false,
-                default: 'horde_alarms',
+                type: FieldType::SWITCH,
+                optionsSource: 'connection:sql',
+                objectFields: [
+                    new PropertyMetadata(
+                        name: 'table',
+                        type: FieldType::TEXT,
+                        description: 'The name of the alarm table in the database [horde_alarms]',
+                        nativeBooleans: true,
+                    ),
+                ],
             ),
             new PropertyMetadata(
                 name: 'ttl',
                 type: FieldType::INTEGER,
-                description: 'How often to query applications for new alarms (seconds)',
-                required: false,
+                description: 'How often should the applications be queried for new alarms, in seconds?',
+                required: true,
                 default: 300,
             ),
         ];
@@ -79,27 +67,11 @@ class SqlAlarmsDriver implements DriverInterface
 
     public function validate(array $config): ValidationResult
     {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        // Additional validation: TTL should be positive
+        $errors = parent::validate($config)->getErrors();
         if (isset($config['ttl']) && $config['ttl'] < 1) {
             $errors[] = 'TTL must be at least 1 second';
         }
 
         return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

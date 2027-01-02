@@ -17,31 +17,18 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Alarms;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
 
-/**
- * Null alarms driver configuration metadata.
- *
- * Disables alarms system (no configuration needed).
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class NullAlarmsDriver implements DriverInterface
+final class NullAlarmsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'null';
+        return 'false';
     }
 
     public function getDescription(): string
     {
-        return 'Disabled';
+        return 'None';
     }
 
     public function getType(): string
@@ -52,15 +39,5 @@ class NullAlarmsDriver implements DriverInterface
     public function getFields(): array
     {
         return [];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        return new ValidationResult([]);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

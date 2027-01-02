@@ -17,28 +17,15 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Prefs;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\Core\Config\Driver\AbstractDriver;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * SQL preferences driver configuration metadata.
- *
- * Provides field definitions and validation for SQL-based preferences storage.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class SqlPrefsDriver implements DriverInterface
+final class SqlPrefsDriver extends AbstractDriver
 {
     public function getName(): string
     {
-        return 'sql';
+        return 'Sql';
     }
 
     public function getDescription(): string
@@ -56,38 +43,17 @@ class SqlPrefsDriver implements DriverInterface
         return [
             new PropertyMetadata(
                 name: 'driverconfig',
-                type: FieldType::TEXT,
-                description: 'SQL connection configuration (references sql driver)',
-                required: true,
-            ),
-            new PropertyMetadata(
-                name: 'table',
-                type: FieldType::TEXT,
-                description: 'Preferences table name',
-                required: false,
-                default: 'horde_prefs',
+                type: FieldType::SWITCH,
+                optionsSource: 'connection:sql',
+                objectFields: [
+                    new PropertyMetadata(
+                        name: 'table',
+                        type: FieldType::TEXT,
+                        description: 'The name of the preference table in the database [horde_prefs]',
+                        nativeBooleans: true,
+                    ),
+                ],
             ),
         ];
-    }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
     }
 }

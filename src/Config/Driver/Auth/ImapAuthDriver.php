@@ -17,24 +17,10 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config\Driver\Auth;
 
-use Horde\Core\Config\Driver\DriverAvailability;
-use Horde\Core\Config\Driver\DriverInterface;
-use Horde\Core\Config\Metadata\FieldType;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Metadata\ValidationResult;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 
-/**
- * IMAP authentication driver configuration metadata.
- *
- * Provides field definitions and validation for IMAP-based authentication.
- *
- * @author    Ralf Lang <ralf.lang@ralf-lang.de>
- * @category  Horde
- * @copyright 2026 The Horde Project
- * @license   http://www.horde.org/licenses/lgpl21 LGPL 2.1
- * @package   Core
- */
-class ImapAuthDriver implements DriverInterface
+class ImapAuthDriver extends AbstractAuthDriver
 {
     public function getName(): string
     {
@@ -43,12 +29,7 @@ class ImapAuthDriver implements DriverInterface
 
     public function getDescription(): string
     {
-        return 'IMAP Server Authentication';
-    }
-
-    public function getType(): string
-    {
-        return 'auth';
+        return 'IMAP authentication';
     }
 
     public function getFields(): array
@@ -57,50 +38,27 @@ class ImapAuthDriver implements DriverInterface
             new PropertyMetadata(
                 name: 'hostspec',
                 type: FieldType::TEXT,
-                description: 'IMAP server hostname or IP address',
+                description: 'The hostname or IP address of the server',
                 required: true,
                 default: 'localhost',
+                nativeBooleans: true,
             ),
             new PropertyMetadata(
                 name: 'port',
                 type: FieldType::INTEGER,
-                description: 'IMAP server port (143 for IMAP, 993 for IMAP-SSL)',
-                required: false,
+                description: 'The server port to which we will connect. IMAP is generally 143, while IMAP-SSL is generally 993.',
+                required: true,
                 default: 143,
             ),
             new PropertyMetadata(
                 name: 'secure',
                 type: FieldType::ENUM,
-                description: 'Encryption method to use',
-                required: false,
+                description: 'The encryption to use to connect to the IMAP server.',
+                required: true,
                 default: 'tls',
-                options: [
-                    'none' => 'None',
-                    'tls' => 'TLS',
-                    'ssl' => 'SSL',
-                ],
+                options: ['none' => 'none', 'tls' => 'tls', 'ssl' => 'ssl'],
+                nativeBooleans: true,
             ),
         ];
     }
-
-    public function validate(array $config): ValidationResult
-    {
-        $errors = [];
-
-        foreach ($this->getFields() as $field) {
-            $value = $config[$field->name] ?? null;
-            $result = $field->validate($value);
-
-            if (!$result->isValid()) {
-                $errors = array_merge($errors, $result->getErrors());
-            }
-        }
-
-        return new ValidationResult($errors);
-    }
-    public function checkAvailability(): DriverAvailability
-    {
-        return DriverAvailability::available();
-    }
-
 }
