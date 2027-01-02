@@ -7,17 +7,21 @@ namespace Horde\Core\Admin;
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\LegacyConfigActivator;
 use Horde\Core\Config\SchemaConfigActivator;
-use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Core\Config\Driver\SessionHandler\SessionHandlerDriverMeta;
-use Horde\Core\Config\Metadata\PropertyMetadata;
-use Horde\Core\Config\Schema\ConfigSection;
-use Horde\Core\Config\Schema\ConfigSchema;
+use Horde\PhpConfigFile\LiteralCode;
+use Horde\PhpConfigFile\Schema\ConfigSchema;
+use Horde\PhpConfigFile\Schema\ConfigSection;
+use Horde\PhpConfigFile\Schema\DriverRepository;
+use Horde\PhpConfigFile\Schema\FieldType;
+use Horde\PhpConfigFile\Schema\OptionProvider;
+use Horde\PhpConfigFile\Schema\PropertyMetadata;
 use Horde\Rpc\Dispatch\ApiCallContext;
 use Horde\Rpc\Dispatch\ApiProvider;
 use Horde\Rpc\Dispatch\MethodDescriptor;
 use Horde\Rpc\Dispatch\MethodInvoker;
 use Horde\Rpc\Dispatch\Result;
 use InvalidArgumentException;
+
 /**
  * MCP tool provider for manipulating horde base app and other app's config
  */
@@ -29,7 +33,9 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         private readonly ?ConfigSchema $schema = null,
         private readonly ?LegacyConfigActivator $activator = null,
         private readonly ?SchemaConfigActivator $schemaActivator = null,
-    ) {}
+        private readonly ?OptionProvider $optionProvider = null,
+    ) {
+    }
 
     public function hasMethod(string $method, ?ApiCallContext $context = null): bool
     {
@@ -157,29 +163,31 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
 
     private function getSchema(): array
     {
-        if ($this->schema === null) {
-            throw new InvalidArgumentException('No configuration schema is available.');
-        }
-        return $this->schema->jsonSerialize();
+        return $this->getResolvedSchema()->jsonSerialize();
     }
 
     private function validate(array $params): array
     {
-        if ($this->schema === null) {
-            throw new InvalidArgumentException('No configuration schema is available.');
-        }
         if (!is_array($params['config'] ?? null)) {
             throw new InvalidArgumentException("'config' must be an object.");
         }
-        $result = $this->schema->validate($this->normalizeValue($params['config']));
+        $result = $this->getResolvedSchema()->validate($this->normalizeValue($params['config']));
         return ['valid' => $result->isValid(), 'errors' => $result->getErrors()];
     }
 
-    private function patch(array $params): array
+    private function getResolvedSchema(): ConfigSchema
     {
         if ($this->schema === null) {
             throw new InvalidArgumentException('No configuration schema is available.');
         }
+        return $this->optionProvider === null
+            ? $this->schema
+            : $this->schema->withOptions($this->optionProvider);
+    }
+
+    private function patch(array $params): array
+    {
+        $schema = $this->getResolvedSchema();
 
         $operations = $params['operations'] ?? null;
         if (is_array($operations) && array_key_exists('op', $operations)) {
@@ -189,8 +197,8 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             throw new InvalidArgumentException("'operations' must be a non-empty array.");
         }
 
-        $updated = $this->editor->update(function (array $conf) use ($operations): array {
-            $before = $this->schema->validate($conf)->getErrors();
+        $updated = $this->editor->update(function (array $conf) use ($operations, $schema): array {
+            $before = $schema->validate($conf)->getErrors();
             foreach ($operations as $operation) {
                 if (is_object($operation)) {
                     $operation = (array) $operation;
@@ -198,9 +206,9 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                 if (!is_array($operation)) {
                     throw new InvalidArgumentException('Each operation must be an object.');
                 }
-                $this->applyOperation($conf, $operation);
+                $this->applyOperation($conf, $operation, $schema);
             }
-            $after = $this->schema->validate($conf)->getErrors();
+            $after = $schema->validate($conf)->getErrors();
             $newErrors = array_values(array_diff($after, $before));
             if ($newErrors !== []) {
                 throw new InvalidArgumentException(implode('; ', $newErrors));
@@ -228,7 +236,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
     }
 
     /** @param array<string, mixed> $operation */
-    private function applyOperation(array &$config, array $operation): void
+    private function applyOperation(array &$config, array $operation, ConfigSchema $schema): void
     {
         $op = $operation['op'] ?? null;
         $path = $operation['path'] ?? null;
@@ -236,11 +244,11 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
             throw new InvalidArgumentException("Each operation requires a JSON Pointer 'path'.");
         }
         $parts = array_map(
-            static fn(string $part): string => strtr($part, ['~1' => '/', '~0' => '~']),
+            static fn (string $part): string => strtr($part, ['~1' => '/', '~0' => '~']),
             explode('/', ltrim($path, '/'))
         );
         $last = array_pop($parts);
-        $cursor =& $config;
+        $cursor = & $config;
         foreach ($parts as $part) {
             if (!is_array($cursor) || !array_key_exists($part, $cursor)) {
                 if ($op !== 'add') {
@@ -248,7 +256,7 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
                 }
                 $cursor[$part] = [];
             }
-            $cursor =& $cursor[$part];
+            $cursor = & $cursor[$part];
         }
         if ($op === 'remove') {
             if (!is_array($cursor) || !array_key_exists($last, $cursor)) {
@@ -263,7 +271,12 @@ final class ConfigAdminProvider implements ApiProvider, MethodInvoker
         if ($op === 'replace' && (!is_array($cursor) || !array_key_exists($last, $cursor))) {
             throw new InvalidArgumentException("Configuration path does not exist: {$path}");
         }
-        $cursor[$last] = $this->normalizeValue($operation['value']);
+        $value = $this->normalizeValue($operation['value']);
+        $field = $schema->getField(implode('.', [...$parts, $last]));
+        if ($field?->type === FieldType::PHP_CODE && is_string($value)) {
+            $value = new LiteralCode($value);
+        }
+        $cursor[$last] = $value;
     }
 
     private function normalizeValue(mixed $value): mixed

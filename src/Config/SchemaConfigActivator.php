@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Horde\Core\Config;
 
-use Horde\Core\Config\Schema\ConfigSchema;
+use Horde\PhpConfigFile\Schema\ConfigSchema;
 use Horde\Injector\Injector;
 use Horde\PhpConfigFile\PhpConfigFile;
 use Horde\PhpConfigFile\Formatter\ClassicHordeFormatter;
